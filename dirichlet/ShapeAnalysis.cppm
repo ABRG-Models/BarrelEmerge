@@ -4,7 +4,7 @@
  * \author Seb James
  * \date 2019
  */
-#pragma once
+module;
 
 #include <vector>
 #include <list>
@@ -13,15 +13,17 @@
 #include <limits>
 #include <stdexcept>
 
-#include <sm/vec>
-#include <sm/hex>
-#include <sm/hexgrid>
+export module dirichlet.shapeanalysis;
 
-#include <morph/DirichDom.h>
-#include <morph/DirichVtx.h>
+import sm.hex;
+import sm.hexgrid;
+import sm.vec;
 
-namespace morph {
+import dirichlet.vertex;
+import dirichlet.domain;
 
+export namespace be
+{
     /*!
      * Rotational direction Rotn::Clock or Rotn::Anticlock
      */
@@ -34,7 +36,7 @@ namespace morph {
     /*!
      * A helper class, containing pattern analysis code to analyse patterns within hexgrids.
      */
-    template <typename Flt>
+    template <typename F>
     class ShapeAnalysis
     {
     public:
@@ -45,8 +47,8 @@ namespace morph {
          * crossed.
          */
         static std::vector<std::list<sm::hex> > get_contours (sm::hexgrid* hg,
-                                                          std::vector<std::vector<Flt> >& f,
-                                                          Flt threshold) {
+                                                          std::vector<std::vector<F> >& f,
+                                                          F threshold) {
 
             unsigned int nhex = hg->num();
             unsigned int N = f.size();
@@ -58,8 +60,8 @@ namespace morph {
                 rtn.push_back (lh);
             }
 
-            Flt maxf = -1e7;
-            Flt minf = +1e7;
+            F maxf = -1e7;
+            F minf = +1e7;
             for (auto h : hg->hexen) {
                 if (h.onBoundary() == false) {
                     for (unsigned int i = 0; i<N; ++i) {
@@ -68,10 +70,10 @@ namespace morph {
                     }
                 }
             }
-            Flt scalef = 1.0 / (maxf-minf);
+            F scalef = 1.0 / (maxf-minf);
 
             // Re-normalize
-            std::vector<std::vector<Flt> > norm_f;
+            std::vector<std::vector<F> > norm_f;
             norm_f.resize (N);
             for (unsigned int i=0; i<N; ++i) {
                 norm_f[i].resize (nhex, 0.0);
@@ -109,20 +111,20 @@ namespace morph {
         }
 
         /*!
-         * Like get_contours, but returns a full hexgrid's worth of Flts instead of
+         * Like get_contours, but returns a full hexgrid's worth of Fs instead of
          * lists of hexes.
          */
-        static std::vector<Flt> get_contour_map (sm::hexgrid* hg,
-                                                 std::vector<std::vector<Flt> >& f,
-                                                 Flt threshold) {
+        static std::vector<F> get_contour_map (sm::hexgrid* hg,
+                                                 std::vector<std::vector<F> >& f,
+                                                 F threshold) {
 
             unsigned int nhex = hg->num();
             unsigned int N = f.size();
 
-            std::vector<Flt> rtn (nhex, 0.0);
+            std::vector<F> rtn (nhex, 0.0);
 
-            Flt maxf = -1e7;
-            Flt minf = +1e7;
+            F maxf = -1e7;
+            F minf = +1e7;
             for (auto h : hg->hexen) {
                 if (h.onBoundary() == false) {
                     for (unsigned int i = 0; i<N; ++i) {
@@ -131,10 +133,10 @@ namespace morph {
                     }
                 }
             }
-            Flt scalef = 1.0 / (maxf-minf);
+            F scalef = 1.0 / (maxf-minf);
 
             // Re-normalize
-            std::vector<std::vector<Flt> > norm_f;
+            std::vector<std::vector<F> > norm_f;
             norm_f.resize (N);
             for (unsigned int i=0; i<N; ++i) {
                 norm_f[i].resize (nhex, 0.0);
@@ -157,12 +159,12 @@ namespace morph {
                                  || (h.has_nw() && norm_f[i][h.nw->vi] < threshold)
                                  || (h.has_nsw() && norm_f[i][h.nsw->vi] < threshold)
                                  || (h.has_nse() && norm_f[i][h.nse->vi] < threshold) ) {
-                                rtn[h.vi] = (Flt)i/(Flt)N;
+                                rtn[h.vi] = (F)i/(F)N;
                             }
                         }
                     } else { // h.onBoundary() is true
                         if (norm_f[i][h.vi] >= threshold) {
-                            rtn[h.vi] = (Flt)i/(Flt)N;
+                            rtn[h.vi] = (F)i/(F)N;
                         }
                     }
                 }
@@ -173,9 +175,9 @@ namespace morph {
 
         //! Like get_contour_map, but no pre-normalizing and sets contours to the flag value
         //! (used by SPW in SOM model analysis steps)
-        static std::vector<Flt> get_contour_map_flag_nonorm (sm::hexgrid* hg,std::vector<Flt> & f, Flt threshold, Flt flagVal) {
+        static std::vector<F> get_contour_map_flag_nonorm (sm::hexgrid* hg,std::vector<F> & f, F threshold, F flagVal) {
             unsigned int nhex = hg->num();
-            std::vector<Flt> rtn (nhex, 0.0);
+            std::vector<F> rtn (nhex, 0.0);
             for (auto h : hg->hexen) {
                 if (h.onBoundary() == false) {
                     if (f[h.vi] >= threshold) {
@@ -193,20 +195,20 @@ namespace morph {
             return rtn;
         }
 
-        //! Like get_contour_map, but for N vector<Flt>s in @f, return N+1 positive values in the
+        //! Like get_contour_map, but for N vector<F>s in @f, return N+1 positive values in the
         //! return vector. Good for plotting contours with ColourMapType::RainbowZeroBlack or
         //! ColourMapType::RainbowZeroWhite
-        static std::vector<Flt> get_contour_map_nozero (sm::hexgrid* hg,
-                                                        std::vector<std::vector<Flt> >& f,
-                                                        Flt threshold) {
+        static std::vector<F> get_contour_map_nozero (sm::hexgrid* hg,
+                                                        std::vector<std::vector<F> >& f,
+                                                        F threshold) {
 
             unsigned int nhex = hg->num();
             unsigned int N = f.size();
 
-            std::vector<Flt> rtn (nhex, 0.0);
+            std::vector<F> rtn (nhex, 0.0);
 
-            Flt maxf = -1e7;
-            Flt minf = +1e7;
+            F maxf = -1e7;
+            F minf = +1e7;
             for (auto h : hg->hexen) {
                 if (h.onBoundary() == false) {
                     for (unsigned int i = 0; i<N; ++i) {
@@ -215,10 +217,10 @@ namespace morph {
                     }
                 }
             }
-            Flt scalef = 1.0 / (maxf-minf);
+            F scalef = 1.0 / (maxf-minf);
 
             // Re-normalize
-            std::vector<std::vector<Flt> > norm_f;
+            std::vector<std::vector<F> > norm_f;
             norm_f.resize (N);
             for (unsigned int i=0; i<N; ++i) {
                 norm_f[i].resize (nhex, 0.0);
@@ -241,12 +243,12 @@ namespace morph {
                                  || (h.has_nw() && norm_f[i][h.nw->vi] < threshold)
                                  || (h.has_nsw() && norm_f[i][h.nsw->vi] < threshold)
                                  || (h.has_nse() && norm_f[i][h.nse->vi] < threshold) ) {
-                                rtn[h.vi] = (Flt)(i+1)/(Flt)(N+1); // only this line...
+                                rtn[h.vi] = (F)(i+1)/(F)(N+1); // only this line...
                             }
                         }
                     } else { // h.onBoundary() is true
                         if (norm_f[i][h.vi] >= threshold) {
-                            rtn[h.vi] = (Flt)(i+1)/(Flt)(N+1); // ...and this line differ from get_contour_map()
+                            rtn[h.vi] = (F)(i+1)/(F)(N+1); // ...and this line differ from get_contour_map()
                         }
                     }
                 }
@@ -256,26 +258,26 @@ namespace morph {
         }
 
         /*!
-         * Take a set of variables, @f, for the given hexgrid @hg. Return a vector of Flts (again,
+         * Take a set of variables, @f, for the given hexgrid @hg. Return a vector of Fs (again,
          * based on the hexgrid @hg) which marks each hex with the outer index of the @f which has
          * highest value in that hex, scaled and converted to a float.
          */
-        static std::vector<Flt>
-        dirichlet_regions (sm::hexgrid* hg, std::vector<std::vector<Flt> >& f) {
+        static std::vector<F>
+        dirichlet_regions (sm::hexgrid* hg, std::vector<std::vector<F> >& f) {
             unsigned int N = f.size();
 
             // Single variable to return
-            std::vector<Flt> rtn (f[0].size(), 0.0);
+            std::vector<F> rtn (f[0].size(), 0.0);
 
             // Mark regions first.
             for (auto h : hg->hexen) {
 
-                Flt maxf = -1e7;
+                F maxf = -1e7;
                 for (unsigned int i = 0; i<N; ++i) {
                     if (f[i][h.vi] > maxf) {
                         maxf = f[i][h.vi];
-                        Flt fi = 0.0f;
-                        fi = (Flt)i;
+                        F fi = 0.0f;
+                        fi = (F)i;
                         rtn[h.vi] = (fi/N);
                     }
                 }
@@ -290,10 +292,10 @@ namespace morph {
          * having that ID. Return a map keyed by ID, containing the coordinates of
          * each centroid.
          */
-        static std::map<Flt, sm::vec<Flt, 2> >
-        region_centroids (sm::hexgrid* hg, const std::vector<Flt>& regions) {
-            std::map<Flt, sm::vec<Flt, 2> > centroids;
-            std::map<Flt, Flt> counts;
+        static std::map<F, sm::vec<F, 2> >
+        region_centroids (sm::hexgrid* hg, const std::vector<F>& regions) {
+            std::map<F, sm::vec<F, 2> > centroids;
+            std::map<F, F> counts;
             for (unsigned int h = 0; h<regions.size(); ++h) {
                 centroids[regions[h]][0] += hg->d_x[h];
                 centroids[regions[h]][1] += hg->d_y[h];
@@ -312,11 +314,11 @@ namespace morph {
          * see if it is a Dirichlet vertex. If so, a vertex should be created in @vertices.
          */
         static void
-        vertex_test (sm::hexgrid* hg, std::vector<Flt>& f,
-                     std::list<sm::hex>::iterator h, std::list<DirichVtx<Flt> >& vertices) {
+        vertex_test (sm::hexgrid* hg, std::vector<F>& f,
+                     std::list<sm::hex>::iterator h, std::list<DirichVtx<F> >& vertices) {
 
             // For each hex, examine its neighbours, counting number of different neighbours.
-            std::set<Flt> n_ids;
+            std::set<F> n_ids;
             n_ids.insert (f[h->vi]);
             for (unsigned int ni = 0; ni < 6; ++ni) {
                 if (h->has_neighbour(ni)) {
@@ -355,11 +357,11 @@ namespace morph {
                             if (!h->has_neighbour(nii)) {
                                 // Then vertex direction is "vertex direction ni"
                                 if constexpr (dbg) { std::cout << "vtx bh 1\n"; }
-                                DirichVtx<Flt> a(
+                                DirichVtx<F> a(
                                     h->get_vertex_coord(ni),
                                     hg->getd(),
                                     f[h->vi],
-                                    sm::vec<Flt, 2>({Flt{-1}, f[h->get_neighbour(ni)->vi]}),
+                                    sm::vec<F, 2>({F{-1}, f[h->get_neighbour(ni)->vi]}),
                                     h);
                                 a.onBoundary = true;
                                 vertices.push_back (a);
@@ -369,11 +371,11 @@ namespace morph {
                                 if (!h->has_neighbour(nii)) {
                                     // Then vertex dirn is "vertex direction (ni-1) or 5", i.e. nii.
                                     if constexpr (dbg) { std::cout << "vtx bh 2\n"; }
-                                    DirichVtx<Flt> a (
+                                    DirichVtx<F> a (
                                         h->get_vertex_coord(nii),
                                         hg->getd(),
                                         f[h->vi],
-                                        sm::vec<Flt, 2>({f[h->get_neighbour(ni)->vi], Flt{-1}}),
+                                        sm::vec<F, 2>({f[h->get_neighbour(ni)->vi], F{-1}}),
                                         h);
                                     a.onBoundary = true;
                                     vertices.push_back (a);
@@ -395,7 +397,7 @@ namespace morph {
                         if (h->has_neighbour(ni) && f[h->get_neighbour(ni)->vi] != f[h->vi]) {
 
                             // The first non-identical ID
-                            Flt f1 = f[h->get_neighbour(ni)->vi];
+                            F f1 = f[h->get_neighbour(ni)->vi];
                             int nii = (ni+1)%6;
 
                             // Test all six vertices, no breaking.
@@ -406,11 +408,11 @@ namespace morph {
                                 // Then vertex is "vertex ni"
                                 if constexpr (dbg) { std::cout << "vtx ih 1\n"; }
                                 vertices.push_back (
-                                    DirichVtx<Flt>(
+                                    DirichVtx<F>(
                                         h->get_vertex_coord(ni),
                                         hg->getd(),
                                         f[h->vi],
-                                        sm::vec<Flt, 2>({f[h->get_neighbour(nii)->vi], f[h->get_neighbour(ni)->vi]}),
+                                        sm::vec<F, 2>({f[h->get_neighbour(nii)->vi], f[h->get_neighbour(ni)->vi]}),
                                         h)
                                     );
                             }
@@ -434,17 +436,17 @@ namespace morph {
          * @next_neighb_dom A variable in which to return the next neighbour domain ID that is
          * found.
          */
-        static sm::vec<Flt, 2>
-        walk_common (std::vector<Flt>& f,
-                     DirichVtx<Flt>& v,
-                     std::list<sm::vec<Flt, 2>>& path,
-                     sm::vec<Flt, 2>& edgedoms,
-                     Flt& next_neighb_dom) {
+        static sm::vec<F, 2>
+        walk_common (std::vector<F>& f,
+                     DirichVtx<F>& v,
+                     std::list<sm::vec<F, 2>>& path,
+                     sm::vec<F, 2>& edgedoms,
+                     F& next_neighb_dom) {
 
             //WALK ("** Called to walk from " << v.v << " or " << v.hi->outputRG() << ". edgedoms: "<< edgedoms);
 
             // Really, we only have coordinates to return.
-            sm::vec<Flt, 2> next_one = { std::numeric_limits<Flt>::max(), std::numeric_limits<Flt>::max() };
+            sm::vec<F, 2> next_one = { std::numeric_limits<F>::max(), std::numeric_limits<F>::max() };
 
             // Used later
             int i = 0;
@@ -466,7 +468,7 @@ namespace morph {
             // Set true when we find the partner vertex.
             bool partner_found = false;
 
-            sm::vec<Flt, 2> v_init = v.v;
+            sm::vec<F, 2> v_init = v.v;
 
             /*
              * A Find hexit_first
@@ -484,9 +486,9 @@ namespace morph {
                     if (hexit_first->has_neighbour(i)) {
                         // For each neighbour to hexit_first, check its centre is one long-radius
                         // from v.v. Only two will fulfil this criterion.
-                        Flt x_ = hexit_first->get_neighbour(i)->x - v_init[0];
-                        Flt y_ = hexit_first->get_neighbour(i)->y - v_init[1];
-                        Flt distance = sqrt (x_*x_ + y_*y_);
+                        F x_ = hexit_first->get_neighbour(i)->x - v_init[0];
+                        F y_ = hexit_first->get_neighbour(i)->y - v_init[1];
+                        F distance = sqrt (x_*x_ + y_*y_);
                         if constexpr (dbg) { std::cout << "vertex to hex-centre distance: " << distance << std::endl; }
                         if constexpr (dbg) { std::cout << "hexgrid long radius distance: " << hexit_first->getLR() << std::endl; }
                         bool correct_distance = distance-hexit_first->getLR() < 0.001 ? true : false;
@@ -810,13 +812,13 @@ namespace morph {
          * @next_neighb_dom The identity of the next domain neighbour when we find the vertex
          * neighbour.
          */
-        static sm::vec<Flt, 2>
-        walk_to_next (std::vector<Flt>& f, DirichVtx<Flt>& v, Flt& next_neighb_dom)
+        static sm::vec<F, 2>
+        walk_to_next (std::vector<F>& f, DirichVtx<F>& v, F& next_neighb_dom)
         {
             // Starting from hex v.hi, find neighbours whos f values are v.f/v.neighb[0]. Record
             // (in v.path_to_next) a series of coordinates that make up the path between that vertex
             // and the next vertex in the domain.
-            sm::vec<Flt, 2> edgedoms = { v.f, v.neighb[0] };
+            sm::vec<F, 2> edgedoms = { v.f, v.neighb[0] };
             return walk_common (f, v, v.pathto_next, edgedoms, next_neighb_dom);
         }
 
@@ -831,15 +833,15 @@ namespace morph {
          * @next_neighb_dom The identity of the next domain neighbour when we find the vertex
          * neighbour.
          */
-        static sm::vec<Flt, 2>
-        walk_to_neighbour (std::vector<Flt>& f, DirichVtx<Flt>& v, Flt& next_neighb_dom) {
+        static sm::vec<F, 2>
+        walk_to_neighbour (std::vector<F>& f, DirichVtx<F>& v, F& next_neighb_dom) {
 
             // Don't set neighbours for the edge vertices (though edge vertices *can be set* as
             // neighbours for other vertices).
             if (v.neighb[0] == -1.0f || v.neighb[1] == -1.0f) {
-                return sm::vec<Flt, 2>({Flt{0}, Flt{0}});
+                return sm::vec<F, 2>({F{0}, F{0}});
             }
-            sm::vec<Flt, 2> edgedoms = v.neighb;
+            sm::vec<F, 2> edgedoms = v.neighb;
             return walk_common (f, v, v.pathto_neighbour, edgedoms, next_neighb_dom);
         }
 
@@ -852,14 +854,14 @@ namespace morph {
          * vertices so that @domain can be stored, reset and the next Dirichlet domain can be found.
          */
         static bool
-        process_domain (sm::hexgrid* hg, std::vector<Flt>& f,
-                        typename std::list<DirichVtx<Flt>>::iterator dv,
-                        std::list<DirichVtx<Flt>>& vertices,
-                        DirichDom<Flt>& domain,
-                        DirichVtx<Flt> first_vtx) {
+        process_domain (sm::hexgrid* hg, std::vector<F>& f,
+                        typename std::list<DirichVtx<F>>::iterator dv,
+                        std::list<DirichVtx<F>>& vertices,
+                        DirichDom<F>& domain,
+                        DirichVtx<F> first_vtx) {
 
             // Domain ID is set in dv as dv->f;
-            DirichVtx<Flt> v = *dv;
+            DirichVtx<F> v = *dv;
 
             // On the first call, first_vtx should have been set to vertices.end()
             if (first_vtx.unset()) {
@@ -871,22 +873,22 @@ namespace morph {
             // Find the neighbour of this vertex, if possible. Can't
             // do this if it's a boundary vertex, but nothing happens
             // in that case.
-            Flt next_neighb_dom = std::numeric_limits<Flt>::max();
+            F next_neighb_dom = std::numeric_limits<F>::max();
 
-            sm::vec<Flt, 2> neighb_vtx = walk_to_neighbour (f, v, next_neighb_dom);
+            sm::vec<F, 2> neighb_vtx = walk_to_neighbour (f, v, next_neighb_dom);
             if constexpr (dbg) { std::cout << "walk_to_neighbour returned with vertex " << neighb_vtx << std::endl; }
             v.vn = neighb_vtx;
 
             // Walk to the next vertex
-            next_neighb_dom = std::numeric_limits<Flt>::max();
-            sm::vec<Flt, 2> next_vtx = walk_to_next (f, v, next_neighb_dom);
+            next_neighb_dom = std::numeric_limits<F>::max();
+            sm::vec<F, 2> next_vtx = walk_to_next (f, v, next_neighb_dom);
             if constexpr (dbg) { std::cout << "starting from " << v.v << ", walk_to_next returned with vertex " << next_vtx << std::endl; }
 
             if constexpr (dbg) { std::cout << "Closing dv at " << dv->v << " with f=" << dv->f << " [" << dv->neighb << "]\n"; }
             dv->closed = true;
             domain.vertices.push_back (v);
 
-            typename std::list<DirichVtx<Flt>>::iterator dv2 = vertices.begin();
+            typename std::list<DirichVtx<F>>::iterator dv2 = vertices.begin();
             if (first_vtx.compare (next_vtx) == false) {
                 // Find a dv which matches next_vtx.
                 bool matched_next_vertex = false;
@@ -942,14 +944,14 @@ namespace morph {
          * different values of @f. @f is indexed by the hexgrid @hg. Return a list containing lists
          * of the vertices, each of which define a domain.
          */
-        static std::list<DirichDom<Flt>>
-        dirichlet_vertices (sm::hexgrid* hg, std::vector<Flt>& f, std::list<DirichVtx<Flt>>& vertices) {
+        static std::list<DirichDom<F>>
+        dirichlet_vertices (sm::hexgrid* hg, std::vector<F>& f, std::list<DirichVtx<F>>& vertices) {
 
             // 1. Go though and find a list of all vertices, in no particular order.  This will
             // lead to duplications because >1 domain for a given ID, f, is possible early in
             // simulations. From this list, I can find vertex sets, whilst deleting from the list
             // until it is empty, and know that I will have discovered all the domain vertex sets.
-            // list<DirichVtx<Flt> > vertices;
+            // list<DirichVtx<F> > vertices;
             std::list<sm::hex>::iterator h = hg->hexen.begin();
             while (h != hg->hexen.end()) {
                 vertex_test (hg, f, h, vertices);
@@ -962,12 +964,12 @@ namespace morph {
             // perimeter of the domain is traversed. I have to do Dirichlet domain boundary walks
             // to achieve this (to disambiguate between vertices from separate, but same-ID
             // domains).
-            std::list<DirichDom<Flt>> dirich_domains;
-            typename std::list<DirichVtx<Flt>>::iterator dv = vertices.begin();
+            std::list<DirichDom<F>> dirich_domains;
+            typename std::list<DirichVtx<F>>::iterator dv = vertices.begin();
             //unsigned int domcount = 0;
             while (dv != vertices.end() /* && domcount++ < 3 */) {
-                DirichDom<Flt> one_domain;
-                DirichVtx<Flt> first_vtx;
+                DirichDom<F> one_domain;
+                DirichVtx<F> first_vtx;
                 if (dv->hi->boundaryHex() == true) {
                     if constexpr (dbg) { std::cout << "Don't process hexes on the boundary\n"; }
                     dv->closed = true;
@@ -994,7 +996,7 @@ namespace morph {
 
         //! Count number of instances of the value @val in the vector of values @vec.
         static unsigned int
-        count_up (const std::vector<Flt>& vec, const Flt val) {
+        count_up (const std::vector<F>& vec, const F val) {
             unsigned int count = 0;
             for (auto v : vec) { count += (v == val) ? 1 : 0; }
             return count;
@@ -1005,26 +1007,26 @@ namespace morph {
          * of the vertices after Honda1983. Return the overall Honda measure, and place
          * all delta_j values in \a delta_j.
          */
-        static Flt
-        dirichlet_analyse (std::list<DirichDom<Flt>>& doms, std::vector<sm::vec<Flt, 2>>& d_centres)
+        static F
+        dirichlet_analyse (std::list<DirichDom<F>>& doms, std::vector<sm::vec<F, 2>>& d_centres)
         {
-            std::map<Flt, Flt> delta_js;
+            std::map<F, F> delta_js;
             return ShapeAnalysis::dirichlet_analyse (doms, d_centres, delta_js);
         }
 
-        static Flt
-        dirichlet_analyse (std::list<DirichDom<Flt>>& doms, std::vector<sm::vec<Flt, 2>>& d_centres,
-                           std::map<Flt, Flt>& delta_js)
+        static F
+        dirichlet_analyse (std::list<DirichDom<F>>& doms, std::vector<sm::vec<F, 2>>& d_centres,
+                           std::map<F, F>& delta_js)
         {
-            Flt sum_delta_j = 0.0;
-            Flt sum_areas = 0.0;
+            F sum_delta_j = 0.0;
+            F sum_areas = 0.0;
             d_centres.clear();
             delta_js.clear();
             auto di = doms.begin();
             while (di != doms.end()) {
-                sm::vec<Flt, 2> P;
+                sm::vec<F, 2> P;
                 // metric returns is delta_j, the mean_sos_per_vertex
-                Flt delta_j = di->dirichlet_analyse_single_domain (P);
+                F delta_j = di->dirichlet_analyse_single_domain (P);
                 //cout << "Domain delta_j = " << delta_j << endl;
                 sum_delta_j += delta_j;
                 delta_js[di->f] = delta_j;
