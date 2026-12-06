@@ -219,7 +219,7 @@ export namespace sm
             // each other which are both on the boundary and a third hex protruding out - a sort of
             // boundary pimple. So, run through domBoundary to catch these cases and ensure that the
             // area measurement is accurate.
-            for (std::list<sm::hex<F>>::iterator hi : domBoundary) {
+            for (typename std::list<sm::hex<F>>::iterator hi : domBoundary) {
                 for (unsigned int i = 0; i<6; ++i) {
                     if (hi->has_neighbour(i)) {
                         nhi = hi->get_neighbour(i);
@@ -232,8 +232,8 @@ export namespace sm
             }
 
             // Now the domain boundary should have been found.
-            std::list<sm::hex<F>>::iterator innerhex = hg->hexen.end();
-            for (std::list<sm::hex<F>>::iterator hi : domBoundary) {
+            typename std::list<sm::hex<F>>::iterator innerhex = hg->hexen.end();
+            for (typename std::list<sm::hex<F>>::iterator hi : domBoundary) {
 
                 if constexpr (dbg) { std::cout << "boundary hex " << hi->outputRG(); }
                 // Mark inwards in all possible directions from nh.
@@ -374,33 +374,33 @@ export namespace sm
             // then two other vertices at the first domain vertex (v) and its neighbour (vn).
             Pi_best /= this->vertices.size();
 
-            sm::optimization::nm_simplex<F> simp (Pi_best, this->vertices.begin()->v, this->vertices.begin()->vn);
+            sm::nm_simplex<F> simp (Pi_best, this->vertices.begin()->v, this->vertices.begin()->vn);
             // Set a termination threshold for the SD of the vertices of the simplex
             simp.termination_threshold = 2.0 * std::numeric_limits<F>::epsilon();
             // Set a 10000 operation limit, in case the above threshold can't be reached
             simp.too_many_operations = 10000;
 
-            while (simp.state != sm::optimization::nm_simplex_state::ReadyToStop) {
+            while (simp.state != sm::nm_simplex_state::ready_to_stop) {
 
-                if (simp.state == sm::optimization::nm_simplex_state::NeedToComputeThenOrder) {
+                if (simp.state == sm::nm_simplex_state::need_to_compute_then_order) {
                     // 1. apply objective to each vertex
                     for (unsigned int i = 0; i <= simp.n; ++i) {
                         simp.values[i] = this->compute_sos (simp.vertices[i][0], simp.vertices[i][1]);
                     }
                     simp.order();
 
-                } else if (simp.state == sm::optimization::nm_simplex_state::NeedToOrder) {
+                } else if (simp.state == sm::nm_simplex_state::need_to_order) {
                     simp.order();
 
-                } else if (simp.state == sm::optimization::nm_simplex_state::NeedToComputeReflection) {
+                } else if (simp.state == sm::nm_simplex_state::need_to_compute_reflection) {
                     F val = this->compute_sos (simp.xr[0], simp.xr[1]);
                     simp.apply_reflection (val);
 
-                } else if (simp.state == sm::optimization::nm_simplex_state::NeedToComputeExpansion) {
+                } else if (simp.state == sm::nm_simplex_state::need_to_compute_expansion) {
                     F val = this->compute_sos (simp.xe[0], simp.xe[1]);
                     simp.apply_expansion (val);
 
-                } else if (simp.state == sm::optimization::nm_simplex_state::NeedToComputeContraction) {
+                } else if (simp.state == sm::nm_simplex_state::need_to_compute_contraction) {
                     F val = this->compute_sos (simp.xc[0], simp.xc[1]);
                     simp.apply_contraction (val);
                 }

@@ -45,6 +45,7 @@ import sm.rd_base;
 import sm.bezcurvepath;
 import sm.hdfdata;
 import sm.hex;
+import sm.hexgrid;
 import sm.random;
 import sm.scale;
 
@@ -447,14 +448,14 @@ export namespace be
             std::cout << "Yes.\n";
 
             // First, fill a duplicate vector with noise
-            morph::RandUniform<F> rng(-this->mNoiseGain/F{2}, this->mNoiseGain/F{2});
+            sm::rand_uniform<F> rng(-this->mNoiseGain/F{2}, this->mNoiseGain/F{2});
             std::vector<F> noise (v.size(), F{0});
             for (unsigned int h = 0; h<v.size(); ++h) {
                 noise[h] = rng.get();
             }
 
             // Set up the Gaussian convolution kernel on a circular HexGrid.
-            morph::HexGrid kernel(this->hextohex_d, F{20}*this->mNoiseSigma, 0);
+            sm::hexgrid<F> kernel(this->hextohex_d, F{20}*this->mNoiseSigma, 0);
             kernel.setCircularBoundary (F{6}*this->mNoiseSigma);
             std::vector<F> kerneldata (kernel.num(), F{0});
             // Once-only parts of the calculation of the Gaussian.
@@ -498,7 +499,6 @@ export namespace be
             F scale_m = F{1};
             F scale_c = F{0};
             if (this->doFgfDuplication == true) {
-                DBG2 ("doFgfDuplication is true. N=" << this->N);
                 // First compute min and max x, for scaling
                 for (unsigned int i = 0; i<this->N && i < gp.size(); ++i) {
                     if (!(gp[i].sigma > F{0})) {
@@ -573,7 +573,7 @@ export namespace be
          */
         virtual void allocate (void)
         {
-            morph::RD_Base<F>::allocate();
+            sm::rd_base<F>::allocate();
 #ifdef USE_USER_SUPPLIED_CIRCLES
             // Copy the list of circles from the ReadCurves object
             this->expt_centroids = this->r.circles;
@@ -632,8 +632,6 @@ export namespace be
          */
         virtual void init (void)
         {
-            DBG ("RD_James::init() called");
-
             this->stepCount = 0;
             this->dirichletComputed = false;
 
@@ -731,7 +729,7 @@ export namespace be
             }
 
             // Set up the barrel regions
-            std::list<morph::BezCurvePath<float>> ers = this->r.getEnclosedRegions();
+            std::list<sm::bezcurvepath<float>> ers = this->r.getEnclosedRegions();
             for (auto er : ers) {
                 std::pair<float, float> regCentroid; // Don't use it for now...
                 std::vector<std::list<morph::Hex>::iterator> regHexes = this->hg->getRegion (er, regCentroid);
