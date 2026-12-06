@@ -1,5 +1,11 @@
-set(MORPH_LIBS ${HDF5_C_LIBRARIES} ${ARMADILLO_LIBRARY} ${ARMADILLO_LIBRARIES} ${OpenCV_LIBS} ${LAPACK_LIBRARIES} OpenGL::GL glfw Freetype::Freetype)
+#set(MORPH_LIBS ${HDF5_C_LIBRARIES} ${ARMADILLO_LIBRARY} ${ARMADILLO_LIBRARIES} ${OpenCV_LIBS} ${LAPACK_LIBRARIES} OpenGL::GL glfw Freetype::Freetype)
 
+# Comp 2. Supp. Sect. 7.2.
+add_executable(james_comp2 james1.cpp)
+target_compile_definitions(james_comp2 PUBLIC FLT=float COMPILE_PLOTTING COMP2 HEXGRID_COMPILE_LOAD_AND_SAVE)
+target_link_libraries(james_comp2 rd_modules)
+
+if(0)
 # James model 0. RD Karbowski with variable numbers of guidance
 # molecules and TC populations and runtime setting of parameters to
 # examine behaviour.
@@ -16,12 +22,9 @@ target_link_libraries(james0c ${MORPH_LIBS})
 #add_executable(james0cd james1.cpp)
 #target_compile_definitions(james0cd PUBLIC FLT=double)
 #target_link_libraries(james0cd ${MORPH_LIBS})
+endif()
 
-# Comp 2. Supp. Sect. 7.2.
-add_executable(james_comp2 james1.cpp)
-target_compile_definitions(james_comp2 PUBLIC FLT=float COMPILE_PLOTTING COMP2 HEXGRID_COMPILE_LOAD_AND_SAVE)
-target_link_libraries(james_comp2 ${MORPH_LIBS})
-
+if(0)
 # Compile with doubles:
 #add_executable(james_comp2d james1.cpp)
 #target_compile_definitions(james_comp2d PUBLIC FLT=double COMPILE_PLOTTING COMP2)
@@ -77,6 +80,7 @@ target_link_libraries(james_dncomp_pergroupc ${MORPH_LIBS})
 add_executable(honda honda.cpp)
 target_compile_definitions(honda PUBLIC FLT=float)
 target_link_libraries(honda ${MORPH_LIBS})
+endif()
 
 # 3 old programs that all linked in old style morph::Gdisplay code
 if(0)
@@ -100,6 +104,7 @@ if(0)
   target_link_libraries(jamesdual ${MORPH_LIBS} morphdisplay0)
 endif(0)
 
+if(0)
 # View convolution kernel
 add_executable(convKernel convKernel.cpp)
 target_link_libraries(convKernel ${MORPH_LIBS})
@@ -107,3 +112,4 @@ target_link_libraries(convKernel ${MORPH_LIBS})
 # Small random number generator, used by scripts/gamma_noise.sh
 add_executable(randomgammas randomgammas.cpp)
 target_link_libraries(randomgammas ${MORPH_LIBS})
+endif()
