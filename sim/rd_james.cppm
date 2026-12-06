@@ -38,6 +38,8 @@ module;
 #include <sstream>
 #include <cmath>
 #include <iostream>
+#include <chrono>
+#include <thread>
 
 export module be.rd_james;
 
@@ -52,7 +54,7 @@ import sm.scale;
 // Plus these? Not morph, to become local modules
 import dirichlet.vertex;
 import dirichlet.domain;
-//import dirichlet.shapeanalysis;
+import dirichlet.shapeanalysis;
 
 export namespace be
 {
@@ -353,8 +355,8 @@ export namespace be
         std::map<F, int> region_areas;
 
         //! Dirichlet vertices
-        std::list<sm::DirichVtx<F>> vertices;
-        std::list<sm::DirichDom<F>> domains;
+        std::list<be::DirichVtx<F>> vertices;
+        std::list<be::DirichDom<F>> domains;
 
         //! Set to true after calling dirichet() and to false after running step().
         bool dirichletComputed = false;
@@ -732,13 +734,12 @@ export namespace be
             std::list<sm::bezcurvepath<float>> ers = this->r.getEnclosedRegions();
             for (auto er : ers) {
                 std::pair<float, float> regCentroid; // Don't use it for now...
-                std::vector<std::list<morph::Hex>::iterator> regHexes = this->hg->getRegion (er, regCentroid);
+                typename std::vector<typename std::list<sm::hex<F>>::iterator> regHexes = this->hg->getRegion (er, regCentroid);
                 std::string idstr("unknown");
                 if (er.name.substr(0,3) == "ol_") { // "ol_" for "outline"
                     idstr = er.name.substr(3);
                 }
                 if (idstr != "unknown") {
-                    DBG ("Barrel " << idstr << "/" << er.name << " contains " << regHexes.size() << " hexes");
                     F theid = this->tc_name_to_id (idstr);
                     this->expt_areas[theid] = static_cast<int>(regHexes.size());
                     // This line instead of the code in the ifdef block "USE_USER_SUPPLIED_CIRCLES":
@@ -783,7 +784,7 @@ export namespace be
             while (tcn != this->tcnames.end()) {
                 DBG2 ("Compare " << tcn->second << " and " << idstr << "...");
                 if (tcn->second == idstr) {
-                    DBG ("ID string " << idstr << " matches; set theid to " << tcn->first);
+                    // DBG ("ID string " << idstr << " matches; set theid to " << tcn->first);
                     theid = tcn->first;
                     break;
                 }
@@ -797,7 +798,7 @@ export namespace be
          */
         void set_d (F d_)
         {
-            morph::RD_Base<F>::set_d (d_);
+            sm::rd_base<F>::set_d (d_);
             this->updateTwoDover3dd();
         }
 
@@ -832,8 +833,8 @@ export namespace be
         F getGamma (size_t m, size_t i) { return this->gamma[m][i]; }
         F getGammaNormalized (size_t m, size_t i)
         {
-            morph::Scale<F> s;
-            s.compute_autoscale (this->gamma_min, this->gamma_max);
+            sm::scale<F> s;
+            s.compute_scaling (this->gamma_min, this->gamma_max);
             return s.transform_one(this->gamma[m][i]);
         }
 
@@ -883,7 +884,7 @@ export namespace be
             fname.width(5);
             fname.fill('0');
             fname << this->stepCount << ".h5";
-            morph::HdfData data(fname.str());
+            sm::hdfdata data(fname.str(), std::ios::out | std::ios::trunc);
             for (unsigned int i = 0; i<this->N; ++i) {
                 std::stringstream path;
                 // The c variables
@@ -910,7 +911,7 @@ export namespace be
         {
             std::stringstream hgname;
             hgname << this->logpath << "/hexgrid.h5";
-            this->hg->save(hgname.str().c_str());
+            this->hg->save (hgname.str().c_str());
         }
 
         // Save out the dirichlet domains, their paths, and various statistical measures.
@@ -921,7 +922,7 @@ export namespace be
             fname.width(5);
             fname.fill('0');
             fname << this->stepCount << ".h5";
-            morph::HdfData data(fname.str());
+            sm::hdfdata data(fname.str(), std::ios::out | std::ios::trunc);
             unsigned int domcount = 0;
             for (auto dom : this->domains) {
                 std::stringstream dname;
@@ -977,7 +978,7 @@ export namespace be
         {
             std::stringstream fname;
             fname << this->logpath << "/sums.h5";
-            morph::HdfData data(fname.str());
+            sm::hdfdata data(fname.str(), std::ios::out | std::ios::trunc);
             data.add_contained_vals ("/csum", this->v_csum);
             data.add_contained_vals ("/asum", this->v_asum);
             data.add_contained_vals ("/nsum", this->v_nsum);
@@ -993,7 +994,7 @@ export namespace be
         {
             std::stringstream fname;
             fname << this->logpath << "/guidance.h5";
-            morph::HdfData data(fname.str());
+            sm::hdfdata data(fname.str(), std::ios::out | std::ios::trunc);
             for (unsigned int m = 0; m<this->M; ++m) {
                 std::stringstream path;
                 path << "/rh" << m;
@@ -1212,12 +1213,13 @@ export namespace be
          */
         void debug_values (std::vector<F>& f, F dangerThresh)
         {
+            using namespace std::chrono_literals;
             for (auto h : this->hg->hexen) {
                 if (std::abs(f[h.vi]) > dangerThresh) {
                     DBG ("Blow-up threshold exceeded at Hex.vi=" << h.vi << " ("<< h.ri <<","<< h.gi <<")" <<  ": " << f[h.vi]);
                     unsigned int wait = 0;
                     while (wait++ < 120) {
-                        usleep (1000000);
+                        std::this_thread::sleep_for (10ms);
                     }
                 }
             }
@@ -1250,48 +1252,49 @@ export namespace be
             for (unsigned int i = 0; i < this->N; ++i) {
 
 #pragma omp parallel for schedule(static)
-                for (unsigned int hi=0; hi<this->nhex; ++hi) {
+                for (unsigned int hi=0; hi < this->nhex; ++hi) {
 
                     std::vector<F> divg(this->M, F{0});
                     // Sum up over each gradient.
-                    for (unsigned int m = 0; m<this->M; ++m) {
+                    for (unsigned int m = 0; m < this->M; ++m) {
                         // First sum
-                        if (HAS_NE(hi)) {
-                            divg[m] += /*cos (0)*/ (this->g[m][i][0][NE(hi)] + this->g[m][i][0][hi]);
+
+                        if (this->hg->d_n0[hi] != -1) {
+                            divg[m] += /*cos (0)*/ (this->g[m][i][0][this->hg->d_n0[hi]] + this->g[m][i][0][hi]);
                         } else {
                             // Boundary condition _should_ be satisfied by sigmoidal roll-off of g
                             // towards the boundary, so add only g[i][0][hi]
                             divg[m] += /*cos (0)*/ (this->g[m][i][0][hi]);
                         }
-                        if (HAS_NNE(hi)) {
-                            divg[m] += /*cos (60)*/ 0.5 * (this->g[m][i][0][NNE(hi)] + this->g[m][i][0][hi])
-                            +  (/*sin (60)*/ this->R3_OVER_2 * (this->g[m][i][1][NNE(hi)] + this->g[m][i][1][hi]));
+                        if (this->hg->d_n1[hi] != -1) {
+                            divg[m] += /*cos (60)*/ 0.5 * (this->g[m][i][0][this->hg->d_n1[hi]] + this->g[m][i][0][hi])
+                            +  (/*sin (60)*/ this->R3_OVER_2 * (this->g[m][i][1][this->hg->d_n1[hi]] + this->g[m][i][1][hi]));
                         } else {
                             //divg += /*cos (60)*/ (0.5 * (this->g[i][0][hi]))
                             //    +  (/*sin (60)*/ this->R3_OVER_2 * (this->g[i][1][hi]));
                         }
-                        if (HAS_NNW(hi)) {
-                            divg[m] += -(/*cos (120)*/ 0.5 * (this->g[m][i][0][NNW(hi)] + this->g[m][i][0][hi]))
-                            +    (/*sin (120)*/ this->R3_OVER_2 * (this->g[m][i][1][NNW(hi)] + this->g[m][i][1][hi]));
+                        if (this->hg->d_n2[hi] != -1) {
+                            divg[m] += -(/*cos (120)*/ 0.5 * (this->g[m][i][0][this->hg->d_n2[hi]] + this->g[m][i][0][hi]))
+                            +    (/*sin (120)*/ this->R3_OVER_2 * (this->g[m][i][1][this->hg->d_n2[hi]] + this->g[m][i][1][hi]));
                         } else {
                             //divg += -(/*cos (120)*/ 0.5 * (this->g[i][0][hi]))
                             //    +    (/*sin (120)*/ this->R3_OVER_2 * (this->g[i][1][hi]));
                         }
-                        if (HAS_NW(hi)) {
-                            divg[m] -= /*cos (180)*/ (this->g[m][i][0][NW(hi)] + this->g[m][i][0][hi]);
+                        if (this->hg->d_n3[hi] != -1) {
+                            divg[m] -= /*cos (180)*/ (this->g[m][i][0][this->hg->d_n3[hi]] + this->g[m][i][0][hi]);
                         } else {
                             divg[m] -= /*cos (180)*/ (this->g[m][i][0][hi]);
                         }
-                        if (HAS_NSW(hi)) {
-                            divg[m] -= (/*cos (240)*/ 0.5 * (this->g[m][i][0][NSW(hi)] + this->g[m][i][0][hi])
-                                        + ( /*sin (240)*/ this->R3_OVER_2 * (this->g[m][i][1][NSW(hi)] + this->g[m][i][1][hi])));
+                        if (this->hg->d_n4[hi] != -1) {
+                            divg[m] -= (/*cos (240)*/ 0.5 * (this->g[m][i][0][this->hg->d_n4[hi]] + this->g[m][i][0][hi])
+                                        + ( /*sin (240)*/ this->R3_OVER_2 * (this->g[m][i][1][this->hg->d_n4[hi]] + this->g[m][i][1][hi])));
                         } else {
                             divg[m] -= (/*cos (240)*/ 0.5 * (this->g[m][i][0][hi])
                                         + (/*sin (240)*/ this->R3_OVER_2 * (this->g[m][i][1][hi])));
                         }
-                        if (HAS_NSE(hi)) {
-                            divg[m] += /*cos (300)*/ 0.5 * (this->g[m][i][0][NSE(hi)] + this->g[m][i][0][hi])
-                            - ( /*sin (300)*/ this->R3_OVER_2 * (this->g[m][i][1][NSE(hi)] + this->g[m][i][1][hi]));
+                        if (this->hg->d_n5[hi] != -1) {
+                            divg[m] += /*cos (300)*/ 0.5 * (this->g[m][i][0][this->hg->d_n5[hi]] + this->g[m][i][0][hi])
+                            - ( /*sin (300)*/ this->R3_OVER_2 * (this->g[m][i][1][this->hg->d_n5[hi]] + this->g[m][i][1][hi]));
                         } else {
                             divg[m] += /*cos (300)*/ 0.5 * (this->g[m][i][0][hi])
                             - ( /*sin (300)*/ this->R3_OVER_2 * (this->g[m][i][1][hi]));
@@ -1324,12 +1327,12 @@ export namespace be
                 // Compute the sum around the neighbours
                 F thesum = -6 * fa[hi];
 
-                thesum += fa[(HAS_NE(hi)  ? NE(hi)  : hi)];
-                thesum += fa[(HAS_NNE(hi) ? NNE(hi) : hi)];
-                thesum += fa[(HAS_NNW(hi) ? NNW(hi) : hi)];
-                thesum += fa[(HAS_NW(hi)  ? NW(hi)  : hi)];
-                thesum += fa[(HAS_NSW(hi) ? NSW(hi) : hi)];
-                thesum += fa[(HAS_NSE(hi) ? NSE(hi) : hi)];
+                thesum += fa[(this->hg->d_n0[hi] != -1 ? this->hg->d_n0[hi] : hi)];
+                thesum += fa[(this->hg->d_n1[hi] != -1 ? this->hg->d_n1[hi] : hi)];
+                thesum += fa[(this->hg->d_n2[hi] != -1 ? this->hg->d_n2[hi] : hi)];
+                thesum += fa[(this->hg->d_n3[hi] != -1 ? this->hg->d_n3[hi] : hi)];
+                thesum += fa[(this->hg->d_n4[hi] != -1 ? this->hg->d_n4[hi] : hi)];
+                thesum += fa[(this->hg->d_n5[hi] != -1 ? this->hg->d_n5[hi] : hi)];
 
                 // Multiply sum by 2D/3d^2 to give term1
                 F term1 = this->twoDover3dd * thesum;
@@ -1481,10 +1484,10 @@ export namespace be
             //expt_barrel_id is 'regions'
             this->vertices.clear();
             // Find the vertices and construct domains
-            this->domains = morph::ShapeAnalysis<F>::dirichlet_vertices (this->hg, this->expt_barrel_id, this->vertices);
+            this->domains = be::ShapeAnalysis<F>::dirichlet_vertices (this->hg, this->expt_barrel_id, this->vertices);
             // Carry out the analysis.
             std::vector<std::pair<float, float>> d_centres;
-            this->expt_honda = morph::ShapeAnalysis<float>::dirichlet_analyse (this->domains, d_centres, this->expt_honda_arr);
+            this->expt_honda = be::ShapeAnalysis<float>::dirichlet_analyse (this->domains, d_centres, this->expt_honda_arr);
             DBG ("Real barrels have Honda: " << this->expt_honda);
         }
 
@@ -1495,7 +1498,7 @@ export namespace be
         {
             // Don't recompute unnecessarily
             if (this->dirichletComputed == true) {
-                DBG ("dirichlet already computed, no need to recompute.");
+                // DBG ("dirichlet already computed, no need to recompute.");
                 return;
             }
 
@@ -1503,9 +1506,9 @@ export namespace be
             this->regions.clear();
             this->vertices.clear();
             // Find regions. Based on an 'ID field'.
-            this->regions = morph::ShapeAnalysis<F>::dirichlet_regions (this->hg, this->c);
+            this->regions = be::ShapeAnalysis<F>::dirichlet_regions (this->hg, this->c);
             // Compute centroids of regions; used to determine aligned-ness of the barrels
-            this->reg_centroids = morph::ShapeAnalysis<F>::region_centroids (this->hg, this->regions);
+            this->reg_centroids = be::ShapeAnalysis<F>::region_centroids (this->hg, this->regions);
 
             // based on the reg_centroids, find the sum of squared distances between each
             // simulated barrel and it's experimentally determined location.
@@ -1570,10 +1573,10 @@ export namespace be
             DBG ("overall mapdiff = " << this->mapdiff);
 
             // Find the vertices and construct domains
-            this->domains = morph::ShapeAnalysis<F>::dirichlet_vertices (this->hg, this->regions, this->vertices);
+            this->domains = be::ShapeAnalysis<F>::dirichlet_vertices (this->hg, this->regions, this->vertices);
             // Carry out the analysis.
             std::vector<std::pair<F, F>> d_centres;
-            this->honda = morph::ShapeAnalysis<F>::dirichlet_analyse (this->domains, d_centres, this->honda_arr);
+            this->honda = be::ShapeAnalysis<F>::dirichlet_analyse (this->domains, d_centres, this->honda_arr);
 
             this->dirichletComputed = true;
         }

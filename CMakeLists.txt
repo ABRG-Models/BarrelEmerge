@@ -110,11 +110,12 @@ set(MY_RD_MODULES
   ${MPLOT_SOURCE_DIR}/mplot/HexGridVisual.cppm
 
   ${PROJECT_SOURCE_DIR}/sim/rd_base.cppm
-  
+
   ${MPLOT_READCURVES_MODULES}
   ${PROJECT_SOURCE_DIR}/dirichlet/DirichVtx.cppm
   ${PROJECT_SOURCE_DIR}/dirichlet/DirichDom.cppm
-  
+  ${PROJECT_SOURCE_DIR}/dirichlet/ShapeAnalysis.cppm
+
   ${PROJECT_SOURCE_DIR}/sim/rd_james.cppm
 )
 list(REMOVE_DUPLICATES MY_RD_MODULES)

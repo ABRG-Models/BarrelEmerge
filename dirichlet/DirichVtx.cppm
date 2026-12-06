@@ -19,7 +19,7 @@ import sm.mathconst;
 import sm.hexgrid;
 import sm.hdfdata;
 
-export namespace sm
+export namespace be
 {
     /*!
      * Dirichlet domain vertex class.

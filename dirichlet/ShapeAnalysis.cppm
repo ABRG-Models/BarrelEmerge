@@ -6,6 +6,7 @@
  */
 module;
 
+#include <iostream>
 #include <vector>
 #include <list>
 #include <set>
@@ -46,17 +47,17 @@ export namespace be
          * Obtain the contours (as a vector of list<sm::hex>) in the scalar fields f, where threshold is
          * crossed.
          */
-        static std::vector<std::list<sm::hex> > get_contours (sm::hexgrid* hg,
-                                                          std::vector<std::vector<F> >& f,
-                                                          F threshold) {
-
+        static std::vector<std::list<sm::hex<F>> > get_contours (sm::hexgrid<F>* hg,
+                                                                 std::vector<std::vector<F> >& f,
+                                                                 F threshold)
+        {
             unsigned int nhex = hg->num();
             unsigned int N = f.size();
 
-            std::vector<std::list<sm::hex> > rtn;
+            typename  std::vector<std::list<sm::hex<F>> > rtn;
             // Initialise
             for (unsigned int li = 0; li < N; ++li) {
-                std::list<sm::hex> lh;
+                std::list<sm::hex<F>> lh;
                 rtn.push_back (lh);
             }
 
@@ -114,10 +115,10 @@ export namespace be
          * Like get_contours, but returns a full hexgrid's worth of Fs instead of
          * lists of hexes.
          */
-        static std::vector<F> get_contour_map (sm::hexgrid* hg,
-                                                 std::vector<std::vector<F> >& f,
-                                                 F threshold) {
-
+        static std::vector<F> get_contour_map (sm::hexgrid<F>* hg,
+                                               std::vector<std::vector<F> >& f,
+                                               F threshold)
+        {
             unsigned int nhex = hg->num();
             unsigned int N = f.size();
 
@@ -175,7 +176,8 @@ export namespace be
 
         //! Like get_contour_map, but no pre-normalizing and sets contours to the flag value
         //! (used by SPW in SOM model analysis steps)
-        static std::vector<F> get_contour_map_flag_nonorm (sm::hexgrid* hg,std::vector<F> & f, F threshold, F flagVal) {
+        static std::vector<F> get_contour_map_flag_nonorm (sm::hexgrid<F>* hg, std::vector<F> & f, F threshold, F flagVal)
+        {
             unsigned int nhex = hg->num();
             std::vector<F> rtn (nhex, 0.0);
             for (auto h : hg->hexen) {
@@ -198,10 +200,10 @@ export namespace be
         //! Like get_contour_map, but for N vector<F>s in @f, return N+1 positive values in the
         //! return vector. Good for plotting contours with ColourMapType::RainbowZeroBlack or
         //! ColourMapType::RainbowZeroWhite
-        static std::vector<F> get_contour_map_nozero (sm::hexgrid* hg,
-                                                        std::vector<std::vector<F> >& f,
-                                                        F threshold) {
-
+        static std::vector<F> get_contour_map_nozero (sm::hexgrid<F>* hg,
+                                                      std::vector<std::vector<F> >& f,
+                                                      F threshold)
+        {
             unsigned int nhex = hg->num();
             unsigned int N = f.size();
 
@@ -263,7 +265,8 @@ export namespace be
          * highest value in that hex, scaled and converted to a float.
          */
         static std::vector<F>
-        dirichlet_regions (sm::hexgrid* hg, std::vector<std::vector<F> >& f) {
+        dirichlet_regions (sm::hexgrid<F>* hg, std::vector<std::vector<F> >& f)
+        {
             unsigned int N = f.size();
 
             // Single variable to return
@@ -293,7 +296,8 @@ export namespace be
          * each centroid.
          */
         static std::map<F, sm::vec<F, 2> >
-        region_centroids (sm::hexgrid* hg, const std::vector<F>& regions) {
+        region_centroids (sm::hexgrid<F>* hg, const std::vector<F>& regions)
+        {
             std::map<F, sm::vec<F, 2> > centroids;
             std::map<F, F> counts;
             for (unsigned int h = 0; h<regions.size(); ++h) {
@@ -314,9 +318,9 @@ export namespace be
          * see if it is a Dirichlet vertex. If so, a vertex should be created in @vertices.
          */
         static void
-        vertex_test (sm::hexgrid* hg, std::vector<F>& f,
-                     std::list<sm::hex>::iterator h, std::list<DirichVtx<F> >& vertices) {
-
+        vertex_test (sm::hexgrid<F>* hg, std::vector<F>& f,
+                     typename std::list<sm::hex<F>>::iterator h, std::list<be::DirichVtx<F> >& vertices)
+        {
             // For each hex, examine its neighbours, counting number of different neighbours.
             std::set<F> n_ids;
             n_ids.insert (f[h->vi]);
@@ -441,7 +445,8 @@ export namespace be
                      DirichVtx<F>& v,
                      std::list<sm::vec<F, 2>>& path,
                      sm::vec<F, 2>& edgedoms,
-                     F& next_neighb_dom) {
+                     F& next_neighb_dom)
+        {
 
             //WALK ("** Called to walk from " << v.v << " or " << v.hi->outputRG() << ". edgedoms: "<< edgedoms);
 
@@ -456,14 +461,14 @@ export namespace be
             // side. _Initially_, point hexit at the hex that's on the inside of the domain for
             // which v is a Dirichlet vertex - v.hi. At least, this is what you do when walking OUT
             // to a neighbour vertex that's part of another domain.
-            std::list<sm::hex>::iterator hexit = v.hi;
+            typename std::list<sm::hex<F>>::iterator hexit = v.hi;
             // point hexit_neighb to the hexes on the edgedoms[1] side
-            std::list<sm::hex>::iterator hexit_neighb = v.hi;
+            typename std::list<sm::hex<F>>::iterator hexit_neighb = v.hi;
             // The first hex, inside the domain.
-            std::list<sm::hex>::iterator hexit_first = v.hi;
+            typename std::list<sm::hex<F>>::iterator hexit_first = v.hi;
             // Temporary hex pointers
-            std::list<sm::hex>::iterator hexit_next = v.hi;
-            std::list<sm::hex>::iterator hexit_last = v.hi;
+            typename std::list<sm::hex<F>>::iterator hexit_next = v.hi;
+            typename std::list<sm::hex<F>>::iterator hexit_last = v.hi;
 
             // Set true when we find the partner vertex.
             bool partner_found = false;
@@ -854,12 +859,12 @@ export namespace be
          * vertices so that @domain can be stored, reset and the next Dirichlet domain can be found.
          */
         static bool
-        process_domain (sm::hexgrid* hg, std::vector<F>& f,
+        process_domain (sm::hexgrid<F>* hg, std::vector<F>& f,
                         typename std::list<DirichVtx<F>>::iterator dv,
                         std::list<DirichVtx<F>>& vertices,
                         DirichDom<F>& domain,
-                        DirichVtx<F> first_vtx) {
-
+                        DirichVtx<F> first_vtx)
+        {
             // Domain ID is set in dv as dv->f;
             DirichVtx<F> v = *dv;
 
@@ -945,14 +950,14 @@ export namespace be
          * of the vertices, each of which define a domain.
          */
         static std::list<DirichDom<F>>
-        dirichlet_vertices (sm::hexgrid* hg, std::vector<F>& f, std::list<DirichVtx<F>>& vertices) {
-
+        dirichlet_vertices (sm::hexgrid<F>* hg, std::vector<F>& f, std::list<DirichVtx<F>>& vertices)
+        {
             // 1. Go though and find a list of all vertices, in no particular order.  This will
             // lead to duplications because >1 domain for a given ID, f, is possible early in
             // simulations. From this list, I can find vertex sets, whilst deleting from the list
             // until it is empty, and know that I will have discovered all the domain vertex sets.
             // list<DirichVtx<F> > vertices;
-            std::list<sm::hex>::iterator h = hg->hexen.begin();
+            typename std::list<sm::hex<F>>::iterator h = hg->hexen.begin();
             while (h != hg->hexen.end()) {
                 vertex_test (hg, f, h, vertices);
                 // Move on to the next hex in hexen

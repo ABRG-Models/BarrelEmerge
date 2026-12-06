@@ -21,9 +21,10 @@ export module dirichlet.domain;
 import sm.nm_simplex;
 import sm.hdfdata;
 import sm.hexgrid;
+import sm.hex;
 import dirichlet.vertex;
 
-export namespace sm
+export namespace be
 {
     /*!
      * Dirichlet domain class.
@@ -142,7 +143,7 @@ export namespace sm
             typename std::vector< typename std::list<sm::hex<F>>::iterator > domBoundary;
 
             // Set flags on first hex and add it to domBoundary
-            firsthex->setUserFlags(HEX_USER_FLAG_0 | HEX_USER_FLAG_1);
+            firsthex->set_user_flags (sm::HEX_USER_FLAG_0 | sm::HEX_USER_FLAG_1);
             domBoundary.push_back(firsthex);
 
             // Before the main while() loop, find a neighbouring hex that is also on the boundary
@@ -194,7 +195,7 @@ export namespace sm
                                 if constexpr (dbg) { std::cout << "Setting flags on bhi " << bhi->outputRG(); }
                                 // FLAG_1 Marks the hex as being 'just inside' the domain boundary
                                 // FLAG_0 Marks the hex as being inside the domain boundary
-                                bhi->setUserFlags(HEX_USER_FLAG_0 | HEX_USER_FLAG_1);
+                                bhi->set_user_flags (sm::HEX_USER_FLAG_0 | sm::HEX_USER_FLAG_1);
                                 domBoundary.push_back (bhi);
                                 bhi_prev = bhi;
                                 bhi = nhi;
@@ -212,7 +213,7 @@ export namespace sm
 
             // Mark the last one...
             if constexpr (dbg) { std::cout << "Mark last hex on boundary " << bhi->outputRG(); }
-            bhi->setUserFlags (HEX_USER_FLAG_0 | HEX_USER_FLAG_1);
+            bhi->set_user_flags (sm::HEX_USER_FLAG_0 | sm::HEX_USER_FLAG_1);
             domBoundary.push_back (bhi);
 
             // It's possible to miss out a hex on the boundary, when there are two hexes next to
@@ -225,7 +226,7 @@ export namespace sm
                         nhi = hi->get_neighbour(i);
                         if (f[nhi->vi] == this->f && nhi->getUserFlag(0) == false) {
                             // Simply set neighbouring hexes that have the correct ID as being in the domain.
-                            nhi->setUserFlag(0);
+                            nhi->set_user_flag (0);
                         }
                     }
                 }
