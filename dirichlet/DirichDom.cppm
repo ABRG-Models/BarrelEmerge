@@ -8,49 +8,51 @@
  * \author Seb James
  * \date 2019
  */
-#pragma once
+module;
 
 #include <list>
 #include <vector>
 #include <set>
 #include <sstream>
+#include <iostream>
 
-#include <sm/optimization/nm_simplex>
-#include <sm/hdfdata>
-#include <sm/hex>
-#include <sm/hexgrid>
+export module dirichlet.domain;
 
-#include <morph/DirichVtx.h>
+import sm.nm_simplex;
+import sm.hdfdata;
+import sm.hexgrid;
+import dirichlet.vertex;
 
-namespace morph {
-
+export namespace sm
+{
     /*!
      * Dirichlet domain class.
      *
      * Holds a list of DirichVtx objects, and a number of statistical metrics for the domain.
      */
-    template <typename Flt>
-    class DirichDom {
+    template <typename F>
+    class DirichDom
+    {
     public:
         static constexpr bool dbg = false;
 
         //! The ordered list of vertices that make up this Dirichlet domain.
-        std::list<DirichVtx<Flt>> vertices;
+        std::list<DirichVtx<F>> vertices;
 
         //! The area of the domain
-        Flt area = 0.0;
+        F area = F{0};
 
         //! The identity of the domain
-        Flt f = 0.0;
+        F f = F{0};
 
         //! The Honda1983 Dirichlet metric for the domain
-        Flt honda = 0.0;
+        F honda = F{0};
 
         //! A metric of how much the edges deviate from the straight lines that are defined by the vertices.
-        Flt edge_deviation = 0.0;
+        F edge_deviation = F{0};
 
         //! The best centre for the domain. Called P in Honda 1983.
-        sm::vec<Flt, 2> centre = { Flt{0}, Flt{0} };
+        sm::vec<F, 2> centre = { F{0}, F{0} };
 
         //! Return the number of vertices
         unsigned int numVertices() const { return this->vertices.size(); }
@@ -58,13 +60,13 @@ namespace morph {
         /*!
          * Compute the perpendicular distance from point p to the line defined by points a and b.
          */
-        static Flt compute_distance_to_line (const sm::vec<Flt, 2>& p,
-                                             const sm::vec<Flt, 2>& a, const sm::vec<Flt, 2>& b)
+        static F compute_distance_to_line (const sm::vec<F, 2>& p,
+                                             const sm::vec<F, 2>& a, const sm::vec<F, 2>& b)
         {
             // Find angle between Ai--Pi and Ai--p
-            Flt angle = DirichVtx<Flt>::compute_angle (p, a, b, 1);
+            F angle = DirichVtx<F>::compute_angle (p, a, b, 1);
             // And distance from p to Ai
-            Flt p_to_a = DirichVtx<Flt>::line_length (p, a);
+            F p_to_a = DirichVtx<F>::line_length (p, a);
             // Return projection of p onto line Ai--Pi
             return (p_to_a * sin (angle));
         }
@@ -75,15 +77,15 @@ namespace morph {
          */
         void compute_edge_deviation()
         {
-            DirichVtx<Flt> lastvtx = this->vertices.back();
+            DirichVtx<F> lastvtx = this->vertices.back();
 
-            Flt d2sum = 0.0;
-            Flt dcount = 0.0;
-            for (DirichVtx<Flt> vtx : this->vertices) {
+            F d2sum = F{0};
+            F dcount = F{0};
+            for (DirichVtx<F> vtx : this->vertices) {
                 // vtx.v is the current coord, lastvtx.v is the prev coord. These mark the two ends of the line.
-                for (sm::vec<Flt, 2> xi : vtx.pathto_next) {
+                for (sm::vec<F, 2> xi : vtx.pathto_next) {
                     // Find perp. distance from xi to x0-x1 line.
-                    Flt dist = DirichDom<Flt>::compute_distance_to_line (xi, vtx.v, lastvtx.v);
+                    F dist = DirichDom<F>::compute_distance_to_line (xi, vtx.v, lastvtx.v);
                     dist *= dist;
                     d2sum += dist;
                     dcount += 1.0;
@@ -92,7 +94,7 @@ namespace morph {
                 lastvtx = vtx;
             }
 
-            Flt d2mean = d2sum / dcount;
+            F d2mean = d2sum / dcount;
             this->edge_deviation = sqrt (d2mean);
             if constexpr (dbg) { std::cout << "Edge deviation is " << this->edge_deviation; }
         }
@@ -106,19 +108,19 @@ namespace morph {
          * means we go around the boundary, marking hexes in straight lines in all possible inward
          * directions from each boundary hex. Simples.
          */
-        void compute_area (sm::hexgrid* hg, const std::vector<Flt>& f)
+        void compute_area (sm::hexgrid<F>* hg, const std::vector<F>& f)
         {
             // Start at one of the vertices. Follow the edge of one vertex, counting/marking hexes
             // as you go. Continue around the perimeter until you get back to the start. Now fill in
             // the region (with 'laser beams') until all hexes in the domain are marked.
 
             // Find a coordinate that is situated on the border of the domain
-            typename std::list<DirichVtx<Flt>>::const_iterator dv = this->vertices.begin();
-            sm::vec<Flt, 2> firstborder = dv->pathto_next.front();
+            typename std::list<DirichVtx<F>>::const_iterator dv = this->vertices.begin();
+            sm::vec<F, 2> firstborder = dv->pathto_next.front();
 
             // Now find a hex in hg that a) has this coordinate on it as a vertex and b) has the
             // correct ID. This will be the first hex on the boundary.
-            std::list<sm::hex>::iterator firsthex = hg->hexen.begin();
+            typename std::list<sm::hex<F>>::iterator firsthex = hg->hexen.begin();
             while (firsthex != hg->hexen.end()) {
                 if (firsthex->contains_vertex (firstborder) && f[firsthex->vi] == this->f) {
                     // This hex is on the border of this domain.
@@ -131,13 +133,13 @@ namespace morph {
             // and HEX_USER_FLAG_0 for every domain hex.
 
             // Boundary hex iterator
-            std::list<sm::hex>::iterator bhi = firsthex;
+            typename std::list<sm::hex<F>>::iterator bhi = firsthex;
             // Previous boundary hex iterator
-            std::list<sm::hex>::iterator bhi_prev = firsthex;
+            typename std::list<sm::hex<F>>::iterator bhi_prev = firsthex;
             // Neighbour hex iterator
-            std::list<sm::hex>::iterator nhi = firsthex;
+            typename std::list<sm::hex<F>>::iterator nhi = firsthex;
             // A vector of hex iterators to be filled with the hexes on the domain boundary
-            std::vector< std::list<sm::hex>::iterator > domBoundary;
+            typename std::vector< typename std::list<sm::hex<F>>::iterator > domBoundary;
 
             // Set flags on first hex and add it to domBoundary
             firsthex->setUserFlags(HEX_USER_FLAG_0 | HEX_USER_FLAG_1);
@@ -150,7 +152,7 @@ namespace morph {
                     nhi = bhi->get_neighbour(i);
                     if (f[nhi->vi] == this->f) {
                         // Is a boundary hex if some of neighbours have id != f.
-                        std::set<Flt> neighbid;
+                        std::set<F> neighbid;
                         for (unsigned int j = 0; j<6; ++j) {
                             if (nhi->has_neighbour(j)) {
                                 neighbid.insert (f[nhi->get_neighbour(j)->vi]);
@@ -174,13 +176,13 @@ namespace morph {
                 gotnext = false;
                 for (unsigned int i = 0; i<6; ++i) {
                     if (bhi->has_neighbour(i)) {
-                        if constexpr (dbg) { std::cout << "neighbour in " << sm::hex::neighbour_pos(i) << " dirn\n"; }
+                        if constexpr (dbg) { std::cout << "neighbour in " << sm::hex<F>::neighbour_pos(i) << " dirn\n"; }
                         // Might be a boundary hex:
                         nhi = bhi->get_neighbour(i);
                         if (f[nhi->vi] == this->f) {
                             if constexpr (dbg) { std::cout << "this neighbour matches ID\n"; }
                             // nhi is also a boundary hex if some of its neighbours have id != f.
-                            std::set<Flt> neighbid;
+                            std::set<F> neighbid;
                             neighbid.insert(f[nhi->vi]);
                             for (unsigned int j = 0; j<6; ++j) {
                                 if (nhi->has_neighbour(j)) {
@@ -217,7 +219,7 @@ namespace morph {
             // each other which are both on the boundary and a third hex protruding out - a sort of
             // boundary pimple. So, run through domBoundary to catch these cases and ensure that the
             // area measurement is accurate.
-            for (std::list<sm::hex>::iterator hi : domBoundary) {
+            for (std::list<sm::hex<F>>::iterator hi : domBoundary) {
                 for (unsigned int i = 0; i<6; ++i) {
                     if (hi->has_neighbour(i)) {
                         nhi = hi->get_neighbour(i);
@@ -229,10 +231,9 @@ namespace morph {
                 }
             }
 
-            if constexpr (dbg) { std::cout << "foreach hex in domBoundary\n"; }
             // Now the domain boundary should have been found.
-            std::list<sm::hex>::iterator innerhex = hg->hexen.end();
-            for (std::list<sm::hex>::iterator hi : domBoundary) {
+            std::list<sm::hex<F>>::iterator innerhex = hg->hexen.end();
+            for (std::list<sm::hex<F>>::iterator hi : domBoundary) {
 
                 if constexpr (dbg) { std::cout << "boundary hex " << hi->outputRG(); }
                 // Mark inwards in all possible directions from nh.
@@ -301,7 +302,7 @@ namespace morph {
 
             // Now count the area up, resetting the flags as we go
             unsigned int hcount = 0;
-            for (sm::hex& h : hg->hexen) {
+            for (sm::hex<F>& h : hg->hexen) {
                 hcount += (h.getUserFlag(0) == true) ? 1 : 0;
                 h.resetUserFlags();
             }
@@ -311,14 +312,14 @@ namespace morph {
         }
 
         //! This is the objective function for the gradient descent. Put it in DirichDom
-        Flt compute_sos (const Flt& x, const Flt& y) const
+        F compute_sos (const F& x, const F& y) const
         {
-            typename std::list<DirichVtx<Flt>>::const_iterator dv = this->vertices.begin();
-            Flt sos = 0.0;
-            sm::vec<Flt, 2> xy = {x, y};
+            typename std::list<DirichVtx<F>>::const_iterator dv = this->vertices.begin();
+            F sos = F{0};
+            sm::vec<F, 2> xy = {x, y};
             while (dv != this->vertices.end()) {
                 // Compute sum of square distances to the lines.
-                Flt dist = dv->compute_distance_to_line (xy);
+                F dist = dv->compute_distance_to_line (xy);
                 sos += dist * dist;
                 ++dv;
             }
@@ -329,13 +330,13 @@ namespace morph {
          * Take a set of Dirichlet vertices defining exactly one Dirichlet domain and compute a
          * metric for the Dirichlet-ness of the vertices after Honda1983.
          */
-        Flt dirichlet_analyse_single_domain (sm::vec<Flt, 2>& P)
+        F dirichlet_analyse_single_domain (sm::vec<F, 2>& P)
         {
-            typename std::list<DirichVtx<Flt>>::iterator dv = this->vertices.begin();
-            typename std::list<DirichVtx<Flt>>::iterator dvnext = dv;
-            typename std::list<DirichVtx<Flt>>::iterator dvprev = this->vertices.end();
+            typename std::list<DirichVtx<F>>::iterator dv = this->vertices.begin();
+            typename std::list<DirichVtx<F>>::iterator dvnext = dv;
+            typename std::list<DirichVtx<F>>::iterator dvprev = this->vertices.end();
 
-            sm::vec<Flt, 2> Pi_best;
+            sm::vec<F, 2> Pi_best;
 
             // Compute Pi lines for each vertex in the domain, and also (for later use) the mean
             // position of the vertices.
@@ -346,7 +347,7 @@ namespace morph {
                     dvnext = this->vertices.begin();
                 }
 
-                sm::vec<Flt, 2> Aim1;
+                sm::vec<F, 2> Aim1;
                 if (dvprev == this->vertices.end()) {
                     dvprev--;
                     Aim1 = dvprev->v;
@@ -373,9 +374,9 @@ namespace morph {
             // then two other vertices at the first domain vertex (v) and its neighbour (vn).
             Pi_best /= this->vertices.size();
 
-            sm::optimization::nm_simplex<Flt> simp (Pi_best, this->vertices.begin()->v, this->vertices.begin()->vn);
+            sm::optimization::nm_simplex<F> simp (Pi_best, this->vertices.begin()->v, this->vertices.begin()->vn);
             // Set a termination threshold for the SD of the vertices of the simplex
-            simp.termination_threshold = 2.0 * std::numeric_limits<Flt>::epsilon();
+            simp.termination_threshold = 2.0 * std::numeric_limits<F>::epsilon();
             // Set a 10000 operation limit, in case the above threshold can't be reached
             simp.too_many_operations = 10000;
 
@@ -392,20 +393,20 @@ namespace morph {
                     simp.order();
 
                 } else if (simp.state == sm::optimization::nm_simplex_state::NeedToComputeReflection) {
-                    Flt val = this->compute_sos (simp.xr[0], simp.xr[1]);
+                    F val = this->compute_sos (simp.xr[0], simp.xr[1]);
                     simp.apply_reflection (val);
 
                 } else if (simp.state == sm::optimization::nm_simplex_state::NeedToComputeExpansion) {
-                    Flt val = this->compute_sos (simp.xe[0], simp.xe[1]);
+                    F val = this->compute_sos (simp.xe[0], simp.xe[1]);
                     simp.apply_expansion (val);
 
                 } else if (simp.state == sm::optimization::nm_simplex_state::NeedToComputeContraction) {
-                    Flt val = this->compute_sos (simp.xc[0], simp.xc[1]);
+                    F val = this->compute_sos (simp.xc[0], simp.xc[1]);
                     simp.apply_contraction (val);
                 }
             }
-            std::vector<Flt> vP = simp.best_vertex();
-            Flt min_sos = simp.best_value();
+            std::vector<F> vP = simp.best_vertex();
+            F min_sos = simp.best_value();
             if constexpr (dbg) { std::cout << "FINISHED! Best approximation: ("
                                            << vP[0] << "," << vP[1] << ") has value " << min_sos << std::endl; }
             // We now have a P and a metric
@@ -416,7 +417,7 @@ namespace morph {
             this->centre = P;
 
             // Return the metric. In Honda 1983, this is $\Delta_j$
-            Flt mean_sos_per_vertex = min_sos/static_cast<Flt>(this->numVertices());
+            F mean_sos_per_vertex = min_sos/static_cast<F>(this->numVertices());
 
             this->honda = mean_sos_per_vertex;
 
@@ -450,4 +451,4 @@ namespace morph {
         }
     };
 
-} // namespace morph
+} // namespace

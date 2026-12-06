@@ -113,6 +113,7 @@ set(MY_RD_MODULES
   
   ${MPLOT_READCURVES_MODULES}
   ${PROJECT_SOURCE_DIR}/dirichlet/DirichVtx.cppm
+  ${PROJECT_SOURCE_DIR}/dirichlet/DirichDom.cppm
   
   ${PROJECT_SOURCE_DIR}/sim/rd_james.cppm
 )

@@ -50,7 +50,7 @@ import sm.scale;
 
 // Plus these? Not morph, to become local modules
 import dirichlet.vertex;
-//import dirichlet.domain;
+import dirichlet.domain;
 //import dirichlet.shapeanalysis;
 
 export namespace be
