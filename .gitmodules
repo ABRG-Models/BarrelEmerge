@@ -1,0 +1,15 @@
+[submodule "extern/maths"]
+	path = extern/maths
+	url = https://github.com/sebsjames/maths
+[submodule "extern/mathplot"]
+	path = extern/mathplot
+	url = https://github.com/sebsjames/mathplot
+[submodule "extern/maths_config"]
+	path = extern/maths_config
+	url = https://github.com/sebsjames/maths_config
+[submodule "extern/maths_hdf"]
+	path = extern/maths_hdf
+	url = https://github.com/sebsjames/maths_hdf
+[submodule "extern/json"]
+	path = extern/json
+	url = https://github.com/nlohmann/json
