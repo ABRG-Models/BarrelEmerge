@@ -40,7 +40,8 @@
 
 //! A global variable used as a finished-the-loop flag. Global so that signalHandler can
 //! set it true to break out of the loop early, but with the program completing correctly.
-namespace sighandling {
+namespace sighandling
+{
     bool finished = false;
     bool user_interrupt = false;
 
@@ -55,6 +56,7 @@ namespace sighandling {
 
 #include <fstream>
 #include <vector>
+#include <array>
 #include <list>
 #include <string>
 #include <sstream>
@@ -62,50 +64,39 @@ namespace sighandling {
 #include <cmath>
 #include <csignal>
 #include <chrono>
+#include <iomanip>
 
 //! Include the relevant reaction diffusion class
 #if defined DIVNORM
-#include "rd_james_divnorm.h"
+//#include "rd_james_divnorm.h"
 #elif defined DNCOMP_PERGROUP
-#include "rd_james_dncomp_pergroup.h"
+//#include "rd_james_dncomp_pergroup.h"
 #elif defined DNCOMP
-#include "rd_james_dncomp.h"
+//#include "rd_james_dncomp.h"
 #elif defined COMP2
-#include "rd_james_comp2.h"
+import be.rd_james_comp2;
 #else
-#include "rd_james.h" // 2D Karbowski, no additional competition/features
+import be.rd_james; // 2D Karbowski, no additional competition/features
 #endif
 
-#include "morph/ShapeAnalysis.h"
-using morph::ShapeAnalysis;
-#include "morph/Hex.h"
-using morph::Hex;
-#include "morph/HexGrid.h"
-using morph::HexGrid;
-#include "morph/HdfData.h"
-using morph::HdfData;
+import dirichlet.shapeanalysis;
+import sm.hex;
+import sm.hexgrid;
+import sm.hdfdata;
 
 #ifdef COMPILE_PLOTTING
-# include "morph/Scale.h"
-using morph::Scale;
-# include "morph/ColourMap.h"
-using morph::ColourMapType;
-# include "morph/Visual.h"
-using morph::Visual;
-# include "morph/VisualDataModel.h"
-using morph::VisualDataModel;
-# include "morph/HexGridVisual.h"
-using morph::HexGridVisual;
-# include <morph/MathAlgo.h>
-using morph::MathAlgo;
+import sm.scale;
+import sm.algo;
+import mplot.colourmap;
+import mplot.visual;
+import mplot.hexgridvisual;
 
-using namespace std;
 using namespace std::chrono;
 using std::chrono::steady_clock;
 
 //! Helper function to save PNG images
 void savePngs (const std::string& logpath, const std::string& name,
-               unsigned int frameN, Visual& v) {
+               unsigned int frameN, mplot::Visual<>& v) {
     std::stringstream ff1;
     ff1 << logpath << "/" << name<< "_";
     ff1 << std::setw(5) << std::setfill('0') << frameN;
@@ -113,12 +104,12 @@ void savePngs (const std::string& logpath, const std::string& name,
     v.saveImage (ff1.str());
 }
 
-//! Take the first element of the array and create a vector<vector<FLT>> to plot
-vector<vector<FLT> > separateVectorField (vector<array<vector<FLT>, 2> >& f,
+//! Take the first element of the array and create a std::vector<std::vector<FLT>> to plot
+std::vector<std::vector<FLT> > separateVectorField (std::vector<std::array<std::vector<FLT>, 2> >& f,
                                           unsigned int arrayIdx) {
-    vector<vector<FLT> > vf;
-    for (array<vector<FLT>, 2> fia : f) {
-        vector<FLT> tmpv = fia[arrayIdx];
+    std::vector<std::vector<FLT> > vf;
+    for (std::array<std::vector<FLT>, 2> fia : f) {
+        std::vector<FLT> tmpv = fia[arrayIdx];
         vf.push_back (tmpv);
     }
     return vf;
@@ -126,12 +117,10 @@ vector<vector<FLT> > separateVectorField (vector<array<vector<FLT>, 2> >& f,
 #endif
 
 //! Included for directory manipulation code
-#include "morph/tools.h"
+import mplot.tools;
 
-//! A jsoncpp-wrapping class for configuration.
-#include "morph/Config.h"
-
-using namespace std;
+//! For configuration (via json files)
+import sm.config;
 
 /*!
  * main(): Run a simulation, using parameters obtained from a JSON
@@ -185,97 +174,92 @@ int main (int argc, char **argv)
     signal (SIGINT, sighandling::handler);
     signal (SIGTERM, sighandling::handler);
 
-    // Randomly set the RNG seed
-    srand (morph::Tools::randomSeed());
-
     if (argc < 2) {
-        cerr << "Usage: " << argv[0] << " /path/to/params.json [/path/to/logdir]" << endl;
+        std::cerr << "Usage: " << argv[0] << " /path/to/params.json [/path/to/logdir]" << std::endl;
         return 1;
     }
-    string paramsfile (argv[1]);
+    std::string paramsfile (argv[1]);
 
-    // Set up a morph::Config object for reading configuration
-    morph::Config conf(paramsfile);
+    // Set up a config object for reading configuration
+    sm::config conf (paramsfile);
     if (!conf.ready) {
-        cerr << "Error setting up JSON config: " << conf.emsg << endl;
+        std::cerr << "Error setting up JSON config: " << conf.emsg << std::endl;
         return 1;
     }
 
     /*
      * Get simulation-wide parameters from JSON
      */
-    const unsigned int steps = conf.getUInt ("steps", 1000UL);
+    const unsigned int steps = conf.get<unsigned int> ("steps", 1000UL);
     if (steps == 0) {
-        cerr << "Not much point simulating 0 steps! Exiting." << endl;
+        std::cerr << "Not much point simulating 0 steps! Exiting." << std::endl;
         return 1;
     }
-    const unsigned int logevery = conf.getUInt ("logevery", 100UL);
+    const unsigned int logevery = conf.get<unsigned int> ("logevery", 100UL);
     if (logevery == 0) {
-        cerr << "Can't log every 0 steps. Exiting." << endl;
+        std::cerr << "Can't log every 0 steps. Exiting." << std::endl;
         return 1;
     }
-    const float hextohex_d = conf.getFloat ("hextohex_d", 0.01f);
-    const float hexspan = conf.getFloat ("hexspan", 4.0f);
-    const float boundaryFalloffDist = conf.getFloat ("boundaryFalloffDist", 0.01f);
-    const string svgpath = conf.getString ("svgpath", "./ellipse.svg");
-    bool overwrite_logs = conf.getBool ("overwrite_logs", false);
+    const float hextohex_d = conf.get<float> ("hextohex_d", 0.01f);
+    const float hexspan = conf.get<float> ("hexspan", 4.0f);
+    const float boundaryFalloffDist = conf.get<float> ("boundaryFalloffDist", 0.01f);
+    const std::string svgpath = conf.get<std::string> ("svgpath", "./ellipse.svg");
+    bool overwrite_logs = conf.get<bool> ("overwrite_logs", false);
     // Do we carry out dirichlet analysis? Default to true, because it's computationally cheap.
-    bool do_dirichlet_analysis = conf.getBool ("do_dirichlet_analysis", true);
-    string logpath = conf.getString ("logpath", "fromfilename");
-    string logbase = "";
+    bool do_dirichlet_analysis = conf.get<bool> ("do_dirichlet_analysis", true);
+    std::string logpath = conf.get<std::string> ("logpath", "fromfilename");
+    std::string logbase = "";
     if (logpath == "fromfilename") {
         // Using json filename as logpath
-        string justfile = paramsfile;
+        std::string justfile = paramsfile;
         // Remove trailing .json and leading directories
-        vector<string> pth = morph::Tools::stringToVector (justfile, "/");
+        std::vector<std::string> pth = mplot::tools::stringToVector (justfile, "/");
         justfile = pth.back();
-        morph::Tools::searchReplace (".json", "", justfile);
+        mplot::tools::searchReplace (".json", "", justfile);
         // Use logbase as the subdirectory into which this should go
-        logbase = conf.getString ("logbase", "logs/");
+        logbase = conf.get<std::string> ("logbase", "logs/");
         if (logbase.back() != '/') {
             logbase += '/';
         }
         logpath = logbase + justfile;
     }
     if (argc == 3) {
-        string argpath(argv[2]);
-        cerr << "Overriding the config-given logpath " << logpath << " with " << argpath << endl;
+        std::string argpath(argv[2]);
+        std::cerr << "Overriding the config-given logpath " << logpath << " with " << argpath << std::endl;
         logpath = argpath;
         if (overwrite_logs == true) {
-            cerr << "WARNING: You set a command line log path.\n"
+            std::cerr << "WARNING: You set a command line log path.\n"
                  << "       : Note that the parameters config permits the program to OVERWRITE LOG\n"
-                 << "       : FILES on each run (\"overwrite_logs\" is set to true)." << endl;
+                 << "       : FILES on each run (\"overwrite_logs\" is set to true)." << std::endl;
         }
     }
 
     // Used to initialise a
-    const double aNoiseGain = conf.getDouble ("aNoiseGain", 0.1);
-    const double aInitialOffset = conf.getDouble ("aInitialOffset", 0.1);
+    const double aNoiseGain = conf.get<double> ("aNoiseGain", 0.1);
+    const double aInitialOffset = conf.get<double> ("aInitialOffset", 0.1);
 
-    const FLT dt = static_cast<FLT>(conf.getDouble ("dt", 0.00001));
+    const FLT dt = static_cast<FLT>(conf.get<double> ("dt", 0.00001));
 
-    const FLT contour_threshold = conf.getDouble ("contour_threshold", 0.6);
+    const FLT contour_threshold = conf.get<double> ("contour_threshold", 0.6);
 
-    const double D = conf.getDouble ("D", 0.1);
-    const FLT k = conf.getDouble ("k", 3.0);
+    const double D = conf.get<double> ("D", 0.1);
+    const FLT k = conf.get<double> ("k", 3.0);
 
 #if defined DNCOMP || defined DNCOMP_PERGROUP
-    const FLT l = conf.getDouble ("l", 1.0);
-    const FLT m = conf.getDouble ("m", 1e-8);
-    const double E = conf.getDouble ("E", 0.0);
-    DBG2 ("E is set to " << E);
+    const FLT l = conf.get<double> ("l", 1.0);
+    const FLT m = conf.get<double> ("m", 1e-8);
+    const double E = conf.get<double> ("E", 0.0);
+    //DBG2 ("E is set to " << E);
 #endif
 
-    bool do_fgf_duplication = conf.getBool ("do_fgf_duplication", false);
-
-    DBG ("steps to simulate: " << steps);
+    bool do_fgf_duplication = conf.get<bool> ("do_fgf_duplication", false);
 
     // Thalamocortical populations array of parameters:
     const nlohmann::json tcs = conf.get ("tc");
     unsigned int N_TC = static_cast<unsigned int>(tcs.size());
     if (N_TC == 0) {
-        cerr << "Zero thalamocortical populations makes no sense for this simulation. Exiting."
-             << endl;
+        std::cerr << "Zero thalamocortical populations makes no sense for this simulation. Exiting."
+             << std::endl;
         return 1;
     }
 
@@ -286,65 +270,52 @@ int main (int argc, char **argv)
 #ifdef COMPILE_PLOTTING
 
     // Parameters from the config that apply only to plotting:
-    const unsigned int plotevery = conf.getUInt ("plotevery", 10UL);
+    const unsigned int plotevery = conf.get<unsigned int> ("plotevery", 10UL);
 
     // If true, then write out the logs in consecutive order numbers,
     // rather than numbers that relate to the simulation timestep.
-    const bool vidframes = conf.getBool ("vidframes", false);
+    const bool vidframes = conf.get<bool> ("vidframes", false);
     unsigned int framecount = 0;
 
     // Which windows to plot?
-    const bool plot_guide = conf.getBool ("plot_guide", true);
-    const bool plot_contours = conf.getBool ("plot_contours", true);
-    const bool plot_a_contours = conf.getBool ("plot_a_contours", true);
-    const bool plot_a = conf.getBool ("plot_a", true);
-    //const bool scale_a = conf.getBool ("scale_a", true);
-    const bool plot_c = conf.getBool ("plot_c", true);
-    //const bool scale_c = conf.getBool ("scale_c", true);
-    const bool plot_n = conf.getBool ("plot_n", true);
-    const bool plot_dr = conf.getBool ("plot_dr", true);
-    //const bool scale_n = conf.getBool ("scale_n", true);
-    const bool plot_guidegrad = conf.getBool ("plot_guidegrad", false);
+    const bool plot_guide = conf.get<bool> ("plot_guide", true);
+    const bool plot_contours = conf.get<bool> ("plot_contours", true);
+    const bool plot_a_contours = conf.get<bool> ("plot_a_contours", true);
+    const bool plot_a = conf.get<bool> ("plot_a", true);
+    //const bool scale_a = conf.get<bool> ("scale_a", true);
+    const bool plot_c = conf.get<bool> ("plot_c", true);
+    //const bool scale_c = conf.get<bool> ("scale_c", true);
+    const bool plot_n = conf.get<bool> ("plot_n", true);
+    const bool plot_dr = conf.get<bool> ("plot_dr", true);
+    //const bool scale_n = conf.get<bool> ("scale_n", true);
+    const bool plot_guidegrad = conf.get<bool> ("plot_guidegrad", false);
 
-    const unsigned int win_width = conf.getUInt ("win_width", 1025UL);
+    const unsigned int win_width = conf.get<unsigned int> ("win_width", 1025UL);
     unsigned int win_height = static_cast<unsigned int>(0.8824f * (float)win_width);
 
-    // Set up the morph::Visual object
-    Visual plt (win_width, win_height, "James-Wilson barrel simulation");
-    plt.zNear = 0.001;
-    plt.zFar = 50;
-    plt.fov = 45;
-    plt.setZDefault (-10.0f);
+    // Set up the mplot::Visual object
+    mplot::Visual plt (win_width, win_height, "James-Wilson barrel simulation");
     // Set a dark blue background (white is the default). This value has the order
     // 'RGBA', though the A(alpha) makes no difference.
     //plt.bgcolour = {0.0f, 0.0f, 0.2f, 1.0f};
     plt.backgroundBlack();
-    plt.showCoordArrows = false;
-    plt.showTitle = false;
-    // You can lock movement of the scene
-    plt.sceneLocked = conf.getBool ("sceneLocked", false);
-    // You can set the default scene x/y/z offsets
-    plt.setZDefault (conf.getFloat ("z_default", -10.0f));
-    plt.setSceneTransXY (conf.getFloat ("x_default", 0.0f),
-                         conf.getFloat ("y_default", 0.0f));
-    // Make this larger to "scroll in and out of the image" faster
-    plt.scenetrans_stepsize = 0.5;
-    cout << "Success configuring the morph::Visual object!" << endl;
+    plt.showCoordArrows (false);
+    std::cout << "Success configuring the mplot::Visual object!" << std::endl;
 #endif
 
     /*
      * Instantiate and set up the model object
      */
 #if defined DIVNORM
-    RD_James_divnorm<FLT> RD;
+    be::RD_James_divnorm<FLT> RD;
 #elif defined DNCOMP_PERGROUP
-    RD_James_dncomp_pergroup<FLT> RD;
+    be::RD_James_dncomp_pergroup<FLT> RD;
 #elif defined DNCOMP
-    RD_James_dncomp<FLT> RD;
+    be::RD_James_dncomp<FLT> RD;
 #elif defined COMP2
-    RD_James_comp2<FLT> RD;
+    be::RD_James_comp2<FLT> RD;
 #else
-    RD_James<FLT> RD;
+    be::RD_James<FLT> RD;
 #endif
 
     RD.svgpath = svgpath;
@@ -368,8 +339,8 @@ int main (int argc, char **argv)
     RD.aInitialOffset = aInitialOffset;
 
     // Guidance molecule noise
-    RD.mNoiseGain = conf.getDouble ("mNoiseGain", 0.0);
-    RD.mNoiseSigma = conf.getDouble ("mNoiseSigma", 0.09);
+    RD.mNoiseGain = conf.get<double> ("mNoiseGain", 0.0);
+    RD.mNoiseSigma = conf.get<double> ("mNoiseSigma", 0.09);
 
     // After setting N and M, we can set up all the vectors in RD:
     RD.allocate();
@@ -378,12 +349,12 @@ int main (int argc, char **argv)
     RD.set_D (D);
 
 #if defined DNCOMP || defined DNCOMP_PERGROUP
-    DBG2 ("Setting RD.l to " << l);
+    //DBG2 ("Setting RD.l to " << l);
     RD.l = l;
     RD.m = m;
 # ifndef E_A_DIVN
     if (E > 0.0) {
-        cerr << "ERROR: You have E>0.0, but you are using a binary without the code to compute E div n" << endl;
+        std::cerr << "ERROR: You have E>0.0, but you are using a binary without the code to compute E div n" << std::endl;
         exit (1);
     }
 # endif
@@ -401,20 +372,20 @@ int main (int argc, char **argv)
         RD.beta[i] = v.contains("beta") ? v["beta"].get<FLT>() : FLT{0};
 
         // Sets up mask for initial branching density
-        GaussParams<FLT> gp;
+        be::GaussParams<FLT> gp;
         gp.gain = v.contains("gaininit") ? v["gaininit"].get<FLT>() : FLT{1};
         gp.sigma = v.contains("sigmainit") ? v["sigmainit"].get<FLT>() : FLT{0};
         gp.x = v.contains("xinit") ? v["xinit"].get<FLT>() : FLT{0};
-        DBG2 ("Set xinit["<<i<<"] to " << gp.x);
+        //DBG2 ("Set xinit["<<i<<"] to " << gp.x);
         gp.y = v.contains("yinit") ? v["yinit"].get<FLT>() : FLT{0};
         RD.initmasks.push_back (gp);
 #if defined DNCOMP || defined DNCOMP_PERGROUP || defined COMP2
         RD.epsilon[i] = v.contains("epsilon") ? v["epsilon"].get<FLT>() : FLT{0};
-        DBG2 ("Set RD.epsilon["<<i<<"] to " << RD.epsilon[i]);
+        //DBG2 ("Set RD.epsilon["<<i<<"] to " << RD.epsilon[i]);
 #endif
 #if defined DNCOMP_PERGROUP
         RD.xi[i] = v.contains("xi") ? v["xi"].get<FLT>() : FLT{0};
-        DBG2 ("Set RD.xi["<<i<<"] to " << RD.xi[i]);
+        //DBG2 ("Set RD.xi["<<i<<"] to " << RD.xi[i]);
 #endif
     }
 
@@ -422,24 +393,24 @@ int main (int argc, char **argv)
     for (unsigned int j = 0; j < guid.size(); ++j) {
         nlohmann::json v = guid[j];
         // What guidance molecule method will we use?
-        string rmeth = v.contains("shape") ? v["shape"].get<std::string>() : "Sigmoid1D";
-        DBG2 ("guidance molecule shape: " << rmeth);
+        std::string rmeth = v.contains("shape") ? v["shape"].get<std::string>() : "Sigmoid1D";
+        //DBG2 ("guidance molecule shape: " << rmeth);
         if (rmeth == "Sigmoid1D") {
-            RD.rhoMethod[j] = FieldShape::Sigmoid1D;
+            RD.rhoMethod[j] = be::FieldShape::Sigmoid1D;
         } else if (rmeth == "Linear1D") {
-            RD.rhoMethod[j] = FieldShape::Linear1D;
+            RD.rhoMethod[j] = be::FieldShape::Linear1D;
         } else if (rmeth == "Exponential1D") {
-            RD.rhoMethod[j] = FieldShape::Exponential1D;
+            RD.rhoMethod[j] = be::FieldShape::Exponential1D;
         } else if (rmeth == "Gauss1D") {
-            RD.rhoMethod[j] = FieldShape::Gauss1D;
+            RD.rhoMethod[j] = be::FieldShape::Gauss1D;
         } else if (rmeth == "Gauss2D") {
-            RD.rhoMethod[j] = FieldShape::Gauss2D;
+            RD.rhoMethod[j] = be::FieldShape::Gauss2D;
         } else if (rmeth == "CircLinear2D") {
-            RD.rhoMethod[j] = FieldShape::CircLinear2D;
+            RD.rhoMethod[j] = be::FieldShape::CircLinear2D;
         }
         // Set up guidance molecule method parameters
         RD.guidance_gain.push_back (v.contains("gain") ? v["gain"].get<FLT>() : FLT{1});
-        DBG2 ("guidance modelecule gain: " << RD.guidance_gain.back());
+        //DBG2 ("guidance modelecule gain: " << RD.guidance_gain.back());
         RD.guidance_phi.push_back (v.contains("phi") ? v["phi"].get<FLT>() : FLT{1});
         RD.guidance_width.push_back (v.contains("width") ? v["width"].get<FLT>() : FLT{1});
         RD.guidance_offset.push_back (v.contains("offset") ? v["offset"].get<FLT>() : FLT{1});
@@ -447,7 +418,7 @@ int main (int argc, char **argv)
     }
 
     // Which of the gammas is the "group" defining gamma?
-    const unsigned int groupgamma = conf.getUInt ("groupgamma", 0UL);
+    const unsigned int groupgamma = conf.get<unsigned int> ("groupgamma", 0UL);
 
     // Set up the interaction parameters between the different TC
     // populations and the guidance molecules (aka gamma).
@@ -460,7 +431,7 @@ int main (int argc, char **argv)
             // Set up gamma values using a setter which checks we
             // don't set a value that's off the end of the gamma
             // container.
-            DBG2 ("Set gamma for guidance " << j << " over TC " << i << " = " << gamma[j].get<FLT>());
+            //DBG2 ("Set gamma for guidance " << j << " over TC " << i << " = " << gamma[j].get<FLT>());
             paramRtn += RD.setGamma (j, i, gamma[j].get<FLT>(), groupgamma);
         }
         // Make a map of name to float id value
@@ -468,7 +439,7 @@ int main (int argc, char **argv)
     }
 
     if (paramRtn && M_GUID>0) {
-        cerr << "Something went wrong setting gamma values" << endl;
+        std::cerr << "Something went wrong setting gamma values" << std::endl;
         return paramRtn;
     }
 
@@ -479,23 +450,23 @@ int main (int argc, char **argv)
      * Now create a log directory if necessary, and exit on any
      * failures.
      */
-    if (morph::Tools::dirExists (logpath) == false) {
-        morph::Tools::createDir (logpath);
-        if (morph::Tools::dirExists (logpath) == false) {
-            cerr << "Failed to create the logpath directory "
-                 << logpath << " which does not exist."<< endl;
+    if (mplot::tools::dirExists (logpath) == false) {
+        mplot::tools::createDir (logpath);
+        if (mplot::tools::dirExists (logpath) == false) {
+            std::cerr << "Failed to create the logpath directory "
+                 << logpath << " which does not exist."<< std::endl;
             return 1;
         }
     } else {
         // Directory DOES exist. See if it contains a previous run and
         // exit without overwriting to avoid confusion.
         if (overwrite_logs == false
-            && (morph::Tools::fileExists (logpath + "/params.json") == true
-                || morph::Tools::fileExists (logpath + "/guidance.h5") == true
-                || morph::Tools::fileExists (logpath + "/positions.h5") == true)) {
-            cerr << "Seems like a previous simulation was logged in " << logpath << ".\n"
-                 << "Please clean it out manually, choose another directory or set\n"
-                 << "overwrite_logs to true in your parameters config JSON file." << endl;
+            && (mplot::tools::fileExists (logpath + "/params.json") == true
+                || mplot::tools::fileExists (logpath + "/guidance.h5") == true
+                || mplot::tools::fileExists (logpath + "/positions.h5") == true)) {
+            std::cerr << "Seems like a previous simulation was logged in " << logpath << ".\n"
+                      << "Please clean it out manually, choose another directory or set\n"
+                      << "overwrite_logs to true in your parameters config JSON file." << std::endl;
             return 1;
         }
     }
@@ -513,33 +484,33 @@ int main (int argc, char **argv)
     float _m = 0.2f;
     float _c = 0.0f;
     // Z position scaling - how hilly/bumpy the visual will be.
-    Scale<FLT> zscale; zscale.setParams (_m/10.0f, _c/10.0f);
+    sm::scale<FLT> zscale; zscale.set_params (_m/10.0f, _c/10.0f);
     // The second is the colour scaling.
-    Scale<FLT> cscale; cscale.setParams (_m, _c);
+    sm::scale<FLT> cscale; cscale.set_params (_m, _c);
 
     // HERE, add HexGridVisuals...
-    HexGridVisual<FLT>* c_ctr_grid = nullptr; // one only
-    HexGridVisual<FLT>* a_ctr_grid = nullptr;
-    HexGridVisual<FLT>* dr_grid = nullptr;
+    [[maybe_unused]] mplot::HexGridVisual<FLT>* c_ctr_grid = nullptr; // one only
+    mplot::HexGridVisual<FLT>* a_ctr_grid = nullptr;
+    [[maybe_unused]] mplot::HexGridVisual<FLT>* dr_grid = nullptr;
 
     // Spatial offset
-    morph::vec<float, 3> spatOff;
+    sm::vec<float, 3> spatOff;
     float xzero = 0.0f;
 
     // The a variable
-    vector<HexGridVisual<FLT>*> agrids;
+    std::vector<mplot::HexGridVisual<FLT>*> agrids;
     unsigned int side = static_cast<unsigned int>(floor (sqrt (RD.N)));
     if (plot_a) {
         spatOff = {xzero, 0.0, 0.0 };
         for (unsigned int i = 0; i<RD.N; ++i) {
             spatOff[0] = xzero + RD.hg->width() * (i/side);
             spatOff[1] = RD.hg->width() * (i%side);
-            auto hgv = std::make_unique<HexGridVisual<FLT>>(RD.hg, spatOff);
-            plt.bindmodel (hgv);
+            auto hgv = std::make_unique<mplot::HexGridVisual<FLT>>(RD.hg.get(), spatOff);
+            hgv->set_parent (plt.get_id());
             hgv->setScalarData (&(RD.a[i]));
             hgv->zScale = zscale;
             hgv->colourScale = cscale;
-            hgv->cm.setType (ColourMapType::Plasma);
+            hgv->cm.setType (mplot::ColourMapType::Plasma);
             hgv->finalize();
             agrids.push_back (plt.addVisualModel(hgv));
         }
@@ -547,18 +518,18 @@ int main (int argc, char **argv)
     }
 
     // The c variable
-    vector<HexGridVisual<FLT>*> cgrids;
+    std::vector<mplot::HexGridVisual<FLT>*> cgrids;
     if (plot_c) {
         spatOff = {xzero, 0.0, 0.0 };
         for (unsigned int i = 0; i<RD.N; ++i) {
             spatOff[0] = xzero + RD.hg->width() * (i/side);
             spatOff[1] = RD.hg->width() * (i%side);
-            auto hgv = std::make_unique<HexGridVisual<FLT>>(RD.hg, spatOff);
-            plt.bindmodel (hgv);
+            auto hgv = std::make_unique<mplot::HexGridVisual<FLT>>(RD.hg.get(), spatOff);
+            hgv->set_parent (plt.get_id());
             hgv->setScalarData (&(RD.c[i]));
             hgv->zScale = zscale;
             hgv->colourScale = cscale;
-            hgv->cm.setType (ColourMapType::Plasma);
+            hgv->cm.setType (mplot::ColourMapType::Plasma);
             hgv->finalize();
             cgrids.push_back (plt.addVisualModel (hgv));
         }
@@ -566,15 +537,15 @@ int main (int argc, char **argv)
     }
 
     // n
-    HexGridVisual<FLT>* ngrid = nullptr;
+    mplot::HexGridVisual<FLT>* ngrid = nullptr;
     if (plot_n) {
         spatOff = { xzero, 0.0, 0.0 };
-        auto hgv = std::make_unique<HexGridVisual<FLT>>(RD.hg, spatOff);
-        plt.bindmodel (hgv);
+        auto hgv = std::make_unique<mplot::HexGridVisual<FLT>>(RD.hg.get(), spatOff);
+        hgv->set_parent (plt.get_id());
         hgv->setScalarData (&RD.n);
         hgv->zScale = zscale;
         hgv->colourScale = cscale;
-        hgv->cm.setType (ColourMapType::Plasma);
+        hgv->cm.setType (mplot::ColourMapType::Plasma);
         hgv->finalize();
         ngrid = plt.addVisualModel (hgv);
         xzero += RD.hg->width();
@@ -582,21 +553,21 @@ int main (int argc, char **argv)
 
     // Contours
     // Z position scaling - how hilly/bumpy the visual will be. This is totally unhilly!
-    Scale<FLT> null_zscale; null_zscale.setParams (0.0f, 0.0f);
+    sm::scale<FLT> null_zscale; null_zscale.set_params (0.0f, 0.0f);
     // The second is the colour scaling.
-    Scale<FLT> ctr_cscale; ctr_cscale.setParams (1.0f, 0.0f);
-    vector<FLT> zeromap (RD.nhex, static_cast<FLT>(0.0));
+    sm::scale<FLT> ctr_cscale; ctr_cscale.set_params (1.0f, 0.0f);
+    std::vector<FLT> zeromap (RD.nhex, static_cast<FLT>(0.0));
     if (plot_contours) {
         spatOff = { xzero, 0.0, 0.0 };
         // special scaling for contours. flat in Z, but still colourful
-        auto hgv_contours = std::make_unique<HexGridVisual<FLT>>(RD.hg, spatOff);
-        plt.bindmodel (hgv_contours);
+        auto hgv_contours = std::make_unique<mplot::HexGridVisual<FLT>>(RD.hg.get(), spatOff);
+        hgv_contours->set_parent (plt.get_id());
         hgv_contours->setScalarData (&zeromap);
         hgv_contours->zScale = null_zscale;
         hgv_contours->colourScale = ctr_cscale;
-        hgv_contours->cm.setType (ColourMapType::RainbowZeroBlack);
+        hgv_contours->cm.setType (mplot::ColourMapType::RainbowZeroBlack);
         hgv_contours->addLabel ("Contours c_i", {0.0f, 1.3f, 0.0f},
-                                morph::colour::khaki1, morph::VisualFont::Vera, 0.2f, 48);
+                                mplot::TextFeatures(0.1f, mplot::colour::khaki1));
         hgv_contours->finalize();
         c_ctr_grid = plt.addVisualModel (hgv_contours);
 
@@ -605,12 +576,12 @@ int main (int argc, char **argv)
 
     if (plot_a_contours) {
         spatOff = { xzero, 0.0, 0.0 };
-        auto hgv_contours = std::make_unique<HexGridVisual<FLT>>(RD.hg, spatOff);
-        plt.bindmodel (hgv_contours);
+        auto hgv_contours = std::make_unique<mplot::HexGridVisual<FLT>>(RD.hg.get(), spatOff);
+        hgv_contours->set_parent (plt.get_id());
         hgv_contours->setScalarData (&zeromap);
         hgv_contours->zScale = null_zscale;
         hgv_contours->colourScale = ctr_cscale;
-        hgv_contours->cm.setType (ColourMapType::RainbowZeroBlack);
+        hgv_contours->cm.setType (mplot::ColourMapType::RainbowZeroBlack);
         hgv_contours->finalize();
         a_ctr_grid = plt.addVisualModel (hgv_contours);
         xzero += RD.hg->width();
@@ -618,14 +589,14 @@ int main (int argc, char **argv)
 
     if (plot_dr && do_dirichlet_analysis == true) {
         spatOff = { xzero, 0.0, 0.0 };
-        auto hgv_dr = std::make_unique<HexGridVisual<FLT>> (RD.hg, spatOff);
-        plt.bindmodel (hgv_dr);
+        auto hgv_dr = std::make_unique<mplot::HexGridVisual<FLT>> (RD.hg.get(), spatOff);
+        hgv_dr->set_parent (plt.get_id());
         hgv_dr->setScalarData (&zeromap);
         hgv_dr->zScale = null_zscale;
         hgv_dr->colourScale = ctr_cscale;
-        hgv_dr->cm.setType (ColourMapType::Rainbow);
+        hgv_dr->cm.setType (mplot::ColourMapType::Rainbow);
         hgv_dr->addLabel ("argmax(c_i)", {0.0f, 1.3f, 0.0f},
-                          morph::colour::khaki1, morph::VisualFont::Vera, 0.2f, 48);
+                          mplot::TextFeatures (0.1f, mplot::colour::khaki1));
         hgv_dr->finalize();
         dr_grid = plt.addVisualModel (hgv_dr);
         xzero += RD.hg->width();
@@ -635,17 +606,17 @@ int main (int argc, char **argv)
     if (plot_guide) {
         spatOff = { xzero, 0.0, 0.0 };
         // The second is the colour scaling.
-        Scale<FLT> gd_cscale;
-        //gd_cscale.setParams (_m, _c);
+        sm::scale<FLT> gd_cscale;
+        //gd_cscale.set_params (_m, _c);
         gd_cscale.do_autoscale = true;
         // Plot gradients of the guidance effect g.
         for (unsigned int j = 0; j<RD.M; ++j) {
-            auto hgv = std::make_unique<HexGridVisual<FLT>> (RD.hg, spatOff);
-            plt.bindmodel (hgv);
+            auto hgv = std::make_unique<mplot::HexGridVisual<FLT>> (RD.hg.get(), spatOff);
+            hgv->set_parent (plt.get_id());
             hgv->setScalarData (&(RD.rho[j]));
             hgv->zScale = null_zscale;
             hgv->colourScale = gd_cscale;
-            hgv->cm.setType (ColourMapType::Monochrome);
+            hgv->cm.setType (mplot::ColourMapType::Monochrome);
             hgv->cm.setHue ((FLT)(j+1)/(FLT)RD.M);
             hgv->finalize();
             plt.addVisualModel (hgv);
@@ -661,16 +632,16 @@ int main (int argc, char **argv)
         for (unsigned int j = 0; j<RD.M; ++j) {
 
             // gradient of guidance expression
-            vector<vector<FLT> > gx = separateVectorField (RD.g[j], 0);
-            vector<vector<FLT> > gy = separateVectorField (RD.g[j], 1);
+            std::vector<std::vector<FLT> > gx = separateVectorField (RD.g[j], 0);
+            std::vector<std::vector<FLT> > gy = separateVectorField (RD.g[j], 1);
             FLT ming = 1e7;
             FLT maxg = -1e7;
             if (plot_guidegrad) {
                 // Determine scale of gx and gy so that a common scale can be
                 // applied to both gradient_x and gradient_y.
                 for (unsigned int hi=0; hi<RD.nhex; ++hi) {
-                    Hex* h = RD.hg->vhexen[hi];
-                    if (h->onBoundary() == false) {
+                    sm::hex<FLT>* h = RD.hg->vhexen[hi];
+                    if (h->on_boundary() == false) {
                         for (unsigned int i = 0; i<RD.N; ++i) {
                             if (gx[i][h->vi]>maxg) { maxg = gx[i][h->vi]; }
                             if (gx[i][h->vi]<ming) { ming = gx[i][h->vi]; }
@@ -679,7 +650,7 @@ int main (int argc, char **argv)
                         }
                     }
                 }
-                DBG2 ("min g = " << ming << " and max g = " << maxg);
+                //DBG2 ("min g = " << ming << " and max g = " << maxg);
             }
 
             // Convert to a scaling object
@@ -687,24 +658,24 @@ int main (int argc, char **argv)
             gg_m = 1.0f/(float)(maxg-ming);
             gg_c = -(gg_m * ming);
             // The second is the colour scaling.
-            Scale<FLT> ggd_cscale; ggd_cscale.setParams (gg_m, gg_c);
+            sm::scale<FLT> ggd_cscale; ggd_cscale.set_params (gg_m, gg_c);
 
             // Create the grids
-            auto hgv1 = std::make_unique<HexGridVisual<FLT>> (RD.hg, spatOff);
-            plt.bindmodel (hgv1);
+            auto hgv1 = std::make_unique<mplot::HexGridVisual<FLT>> (RD.hg.get(), spatOff);
+            hgv1->set_parent (plt.get_id());
             hgv1->setScalarData (&(RD.rho[j]));
             hgv1->zScale = null_zscale;
             hgv1->colourScale = ggd_cscale;
-            hgv1->cm.setType (ColourMapType::Viridis);
+            hgv1->cm.setType (mplot::ColourMapType::Viridis);
             hgv1->finalize();
             plt.addVisualModel (hgv1);
             spatOff[0] += RD.hg->width();
-            auto hgv2 = std::make_unique<HexGridVisual<FLT>> (RD.hg, spatOff);
-            plt.bindmodel (hgv2);
+            auto hgv2 = std::make_unique<mplot::HexGridVisual<FLT>> (RD.hg.get(), spatOff);
+            hgv2->set_parent (plt.get_id());
             hgv2->setScalarData (&(gy[j]));
             hgv2->zScale = null_zscale;
             hgv2->colourScale = ggd_cscale;
-            hgv2->cm.setType (ColourMapType::Viridis);
+            hgv2->cm.setType (mplot::ColourMapType::Viridis);
             hgv2->finalize();
             plt.addVisualModel (hgv2);
 
@@ -720,7 +691,7 @@ int main (int argc, char **argv)
     if (plot_divg) {
         for (unsigned int hi=0; hi<RD.nhex; ++hi) {
             Hex* h = RD.hg->vhexen[hi];
-            if (h->onBoundary() == false) {
+            if (h->on_boundary() == false) {
                 for (unsigned int i = 0; i<RD.N; ++i) {
                     // FIXME only dealing with divg_over3d[0] here!
                     if (RD.divg_over3d[0][i][h->vi]>maxdivg) { maxdivg = RD.divg_over3d[0][i][h->vi]; }
@@ -728,7 +699,7 @@ int main (int argc, char **argv)
                 }
             }
         }
-        DBG2 ("min div(g) = " << mindivg << " and max div(g) = " << maxdivg);
+        //DBG2 ("min div(g) = " << mindivg << " and max div(g) = " << maxdivg);
     }
     if (plot_divg) {
         // FIXME
@@ -754,8 +725,8 @@ int main (int argc, char **argv)
     conf.set ("crashed", false);
 
     // Container for colour values
-    std::vector<morph::vec<FLT, 3>> duocolours(RD.regions.size());
-    vector<morph::vec<FLT, 3>> ctrmap_colours;
+    std::vector<sm::vec<FLT, 3>> duocolours(RD.regions.size());
+    std::vector<sm::vec<FLT, 3>> ctrmap_colours;
 
     try {
         // Start the loop
@@ -767,9 +738,9 @@ int main (int argc, char **argv)
 #ifdef COMPILE_PLOTTING
 
             if ((RD.stepCount % plotevery) == 0) {
-                DBG2("Plot at step " << RD.stepCount);
+                //DBG2("Plot at step " << RD.stepCount);
                 // Do a plot of the ctrs as found.
-                vector<FLT> ctrmap = ShapeAnalysis<FLT>::get_contour_map (RD.hg, RD.c, RD.contour_threshold);
+                std::vector<FLT> ctrmap = be::ShapeAnalysis<FLT>::get_contour_map (RD.hg.get(), RD.c, RD.contour_threshold);
                 if (ctrmap_colours.size() != ctrmap.size()) { ctrmap_colours.resize(ctrmap.size()); }
                 // Set ctrmap_colours from values in ctrmap.
                 for (size_t i = 0; i < ctrmap.size(); ++i) {
@@ -784,13 +755,16 @@ int main (int argc, char **argv)
 
                 if (do_dirichlet_analysis == true) {
                     RD.dirichlet();
-                    DBG2 ("dirich_value = " << RD.honda);
+                    //DBG2 ("dirich_value = " << RD.honda);
                 }
 
-                if (plot_contours) { c_ctr_grid->updateData (&ctrmap_colours); }
+#if 0
+                // FIXME: Reinstate!
+                if (plot_contours) { c_ctr_grid->updateData (static_cast< std::vector<sm::vec<float, 3>>* >(&ctrmap_colours)); }
+#endif
 
                 if (plot_a_contours) {
-                    vector<FLT> actrmap = ShapeAnalysis<FLT>::get_contour_map (RD.hg, RD.a, RD.contour_threshold);
+                    std::vector<FLT> actrmap = be::ShapeAnalysis<FLT>::get_contour_map (RD.hg.get(), RD.a, RD.contour_threshold);
                     a_ctr_grid->updateData (&actrmap);
                 }
 
@@ -815,7 +789,10 @@ int main (int argc, char **argv)
                         unsigned int idx = static_cast<unsigned int>(idx_f);
                         duocolours[i] = { FLT{0}, RD.getGammaNormalized(0,idx), RD.getGammaNormalized(1,idx) };
                     }
+#if 0
+                    // FIXME Reinstate!
                     dr_grid->updateData (&duocolours);
+#endif
                 }
 
                 // With the new all-in-one-window OpenGL format, there's only one savePngs
@@ -831,7 +808,7 @@ int main (int argc, char **argv)
             // rendering the graphics.
             steady_clock::duration sincerender = steady_clock::now() - lastrender;
             if (duration_cast<milliseconds>(sincerender).count() > 17) { // 17 is about 60 Hz
-                glfwPollEvents();
+                plt.poll();
                 plt.render();
                 lastrender = steady_clock::now();
             }
@@ -839,11 +816,11 @@ int main (int argc, char **argv)
 
             // Save data every 'logevery' steps
             if ((RD.stepCount % logevery) == 0) {
-                DBG ("Logging data at step " << RD.stepCount);
+                //DBG ("Logging data at step " << RD.stepCount);
                 RD.save();
 
                 // Fixme. Save the hex contours in their own file. Each Hex has a save() method.
-                vector<list<Hex> > sv_ctrs = ShapeAnalysis<FLT>::get_contours (RD.hg, RD.c, RD.contour_threshold);
+                std::vector<typename std::list<sm::hex<FLT>> > sv_ctrs = be::ShapeAnalysis<FLT>::get_contours (RD.hg.get(), RD.c, RD.contour_threshold);
 
                 if (do_dirichlet_analysis == true) {
                     // We HAVE to RD.dirichlet again, in case the frequency at which we're plotting is
@@ -855,7 +832,7 @@ int main (int argc, char **argv)
 
 #ifdef COMPILE_PLOTTING
             if (RD.stepCount % 1000 == 0) {
-                cout << RD.stepCount << " steps computed...\n";
+                std::cout << RD.stepCount << " steps computed...\n";
             }
 #endif
             if (RD.stepCount > steps) {
@@ -878,7 +855,7 @@ int main (int argc, char **argv)
     // results were computed with single precision, if 8, then double
     // precision was used. Also save various parameters from the RD system.
     conf.set ("float_width", (unsigned int)sizeof(FLT));
-    string tnow = morph::Tools::timeNow();
+    std::string tnow = mplot::tools::timeNow();
     conf.set ("sim_ran_at_time", tnow.substr(0,tnow.size()-1));
     conf.set ("final_step", RD.stepCount);
     conf.set ("user_interrupt", sighandling::user_interrupt);
@@ -887,48 +864,45 @@ int main (int argc, char **argv)
     conf.set ("k", RD.k);
     conf.set ("dt", RD.get_dt());
 #ifndef __OSX__ // Currently Config::insertGitInfo fails on Macs
-    // Call our function to place git information into root.
-    conf.insertGitInfo ("sim/");
-
 #endif
     // Store the binary name and command argument into root, too.
     if (argc > 0) { conf.set("argv0", argv[0]); }
     if (argc > 1) { conf.set("argv1", argv[1]); }
 
     // We'll save a copy of the parameters for the simulation in the log directory as params.json
-    const string paramsCopy = logpath + "/params.json";
+    const std::string paramsCopy = logpath + "/params.json";
     conf.write (paramsCopy);
     if (conf.ready == false) {
-        cerr << "Warning: Something went wrong writing a copy of the params.json: " << conf.emsg << endl;
+        std::cerr << "Warning: Something went wrong writing a copy of the params.json: " << conf.emsg << std::endl;
     }
 
 #if 0 // Extracting contours is unnecessary and, at present, buggy (see morphologica Issue#20)
     // Extract contours
-    vector<list<Hex> > ctrs = ShapeAnalysis<FLT>::get_contours (RD.hg, RD.c, RD.contour_threshold);
+    std::vector<std::list<Hex> > ctrs = be::ShapeAnalysis<FLT>::get_contours (RD.hg.get(), RD.c, RD.contour_threshold);
     {
         // Write each contour to a contours.h5 file
-        stringstream ctrname;
+        std::stringstream ctrname;
         ctrname << logpath << "/contours.h5";
         HdfData ctrdata(ctrname.str());
         unsigned int nctrs = ctrs.size();
         ctrdata.add_val ("/num_contours", nctrs);
         for (unsigned int ci = 0; ci < nctrs; ++ci) {
-            vector<FLT> vx, vy;
+            std::vector<FLT> vx, vy;
             auto hi = ctrs[ci].begin();
             while (hi != ctrs[ci].end()) {
                 vx.push_back (hi->x);
                 vy.push_back (hi->y);
                 ++hi;
             }
-            stringstream ciss;
+            std::stringstream ciss;
             ciss << ci;
-            string pth = "/x" + ciss.str();
+            std::string pth = "/x" + ciss.str();
             ctrdata.add_contained_vals (pth.c_str(), vx);
             pth[1] = 'y';
             ctrdata.add_contained_vals (pth.c_str(), vy);
 
             // Generate hex grids from contours to obtain the size of the region enclosed by the contour
-            HexGrid* hg1 = new HexGrid (RD.hextohex_d, RD.hexspan, 0);
+            sm::hexgrid<FLT>* hg1 = new sm::hexgrid<FLT> (RD.hextohex_d, RD.hexspan, 0);
             hg1->setBoundary (ctrs[ci]);
             pth[1] = 'n';
             ctrdata.add_val(pth.c_str(), hg1->num());
@@ -936,8 +910,8 @@ int main (int argc, char **argv)
         }
 
         // Also extract the boundary of the main, enclosing hexgrid and write that.
-        list<Hex> outerBoundary = RD.hg->getBoundary();
-        vector<FLT> vx, vy;
+        std::list<Hex> outerBoundary = RD.hg->getBoundary();
+        std::vector<FLT> vx, vy;
         auto bi = outerBoundary.begin();
         while (bi != outerBoundary.end()) {
             vx.push_back (bi->x);
@@ -951,7 +925,7 @@ int main (int argc, char **argv)
 
 #ifdef COMPILE_PLOTTING
     if (sighandling::user_interrupt == false) {
-        cout << "Press x in graphics window to exit.\n";
+        std::cout << "Press x in graphics window to exit.\n";
         plt.keepOpen();
     }
 #endif

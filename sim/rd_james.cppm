@@ -48,6 +48,7 @@ import sm.bezcurvepath;
 import sm.hdfdata;
 import sm.hex;
 import sm.hexgrid;
+import sm.hexgrid.hdf;
 import sm.random;
 import sm.scale;
 
@@ -349,7 +350,7 @@ export namespace be
 
         //! The centroids of the regions. key is the "ID" of the region - a F between 0
         //! and 1, with values separated by 1/N.
-        std::map<F, std::pair<F, F> > reg_centroids;
+        std::map<F, sm::vec<F, 2> > reg_centroids;
 
         //! The area of each region, by F ID (area in number of hexes).
         std::map<F, int> region_areas;
@@ -533,7 +534,7 @@ export namespace be
                     // Also copy vv[i] so that we can do the mirrored contribution to the
                     // initial state
                     vv_cpy.assign(vv[i].begin(), vv[i].end());
-                    DBG ("Copied. vv_cpy[0] = " << vv_cpy[0] << " vv[i][0] = " << vv[i][0]);
+                    //DBG ("Copied. vv_cpy[0] = " << vv_cpy[0] << " vv[i][0] = " << vv[i][0]);
                 }
 
                 F one_over_sigma_root_2_pi = 1 / gp[i].sigma * root_2_pi;
@@ -553,7 +554,7 @@ export namespace be
                 }
 
                 if (this->doFgfDuplication == true) {
-                    DBG ("-1 * gp[i].x = " << (-1 * gp[i].x));
+                    //DBG ("-1 * gp[i].x = " << (-1 * gp[i].x));
                     // Do mirror contribution
                     for (auto h : this->hg->hexen) {
                         F rx = (-1 * gp[i].x) - h.x;
@@ -782,7 +783,7 @@ export namespace be
             F theid = F{-1};
             typename std::map<F, std::string>::iterator tcn = this->tcnames.begin();
             while (tcn != this->tcnames.end()) {
-                DBG2 ("Compare " << tcn->second << " and " << idstr << "...");
+                //DBG2 ("Compare " << tcn->second << " and " << idstr << "...");
                 if (tcn->second == idstr) {
                     // DBG ("ID string " << idstr << " matches; set theid to " << tcn->first);
                     theid = tcn->first;
@@ -911,7 +912,7 @@ export namespace be
         {
             std::stringstream hgname;
             hgname << this->logpath << "/hexgrid.h5";
-            this->hg->save (hgname.str().c_str());
+            sm::hexgrid_save (*this->hg, hgname.str());
         }
 
         // Save out the dirichlet domains, their paths, and various statistical measures.
@@ -961,8 +962,8 @@ export namespace be
             for (unsigned int i = 0; i<this->N; ++i) {
                 F k = (F)i/this->N;
                 keys.push_back (k);
-                x_.push_back (this->reg_centroids[k].first);
-                y_.push_back (this->reg_centroids[k].second);
+                x_.push_back (this->reg_centroids[k][0]);
+                y_.push_back (this->reg_centroids[k][1]);
 
             }
             data.add_contained_vals ("/reg_centroids_id", keys);
@@ -1184,8 +1185,8 @@ export namespace be
 
 #ifdef DEBUG__
             if (this->stepCount % 100 == 0) {
-                DBG ("System computed " << this->stepCount << " times so far...");
-                DBG ("sum of n+c is " << nsum+csum);
+                //DBG ("System computed " << this->stepCount << " times so far...");
+                //DBG ("sum of n+c is " << nsum+csum);
             }
 #endif
         }
@@ -1216,7 +1217,7 @@ export namespace be
             using namespace std::chrono_literals;
             for (auto h : this->hg->hexen) {
                 if (std::abs(f[h.vi]) > dangerThresh) {
-                    DBG ("Blow-up threshold exceeded at Hex.vi=" << h.vi << " ("<< h.ri <<","<< h.gi <<")" <<  ": " << f[h.vi]);
+                    //DBG ("Blow-up threshold exceeded at Hex.vi=" << h.vi << " ("<< h.ri <<","<< h.gi <<")" <<  ": " << f[h.vi]);
                     unsigned int wait = 0;
                     while (wait++ < 120) {
                         std::this_thread::sleep_for (10ms);
@@ -1369,7 +1370,7 @@ export namespace be
             for (auto h : this->hg->hexen) {
                 F cosphi = (F) std::cos (this->TWOPI_OVER_360 * this->guidance_phi[m]);
                 F sinphi = (F) std::sin (this->TWOPI_OVER_360 * this->guidance_phi[m]);
-                DBG2 ("phi: " << guidance_phi[m] << " degrees");
+                //DBG2 ("phi: " << guidance_phi[m] << " degrees");
                 F x_ = (h.x * cosphi) + (h.y * sinphi);
                 this->rho[m][h.vi] = guidance_gain[m] * std::exp(-((x_-guidance_offset[m])*(x_-guidance_offset[m])) / guidance_width[m]);
             }
@@ -1425,9 +1426,9 @@ export namespace be
             for (auto h : this->hg->hexen) {
                 F cosphi = (F) cos (this->TWOPI_OVER_360 * this->guidance_phi[m]);
                 F sinphi = (F) sin (this->TWOPI_OVER_360 * this->guidance_phi[m]);
-                DBG2 ("phi= " << this->guidance_phi[m] << ". cosphi: " << cosphi << " sinphi: " << sinphi);
+                //DBG2 ("phi= " << this->guidance_phi[m] << ". cosphi: " << cosphi << " sinphi: " << sinphi);
                 F x_ = (h.x * cosphi) + (h.y * sinphi);
-                DBG2 ("x_[" << h.vi << "] = " << x_);
+                //DBG2 ("x_[" << h.vi << "] = " << x_);
                 this->rho[m][h.vi] = guidance_gain[m] / (F{1} + exp(-(x_-guidance_offset[m])/this->guidance_width[m]));
             }
         }
@@ -1488,7 +1489,7 @@ export namespace be
             // Carry out the analysis.
             std::vector<std::pair<float, float>> d_centres;
             this->expt_honda = be::ShapeAnalysis<float>::dirichlet_analyse (this->domains, d_centres, this->expt_honda_arr);
-            DBG ("Real barrels have Honda: " << this->expt_honda);
+            //DBG ("Real barrels have Honda: " << this->expt_honda);
         }
 
         /*!
@@ -1506,29 +1507,27 @@ export namespace be
             this->regions.clear();
             this->vertices.clear();
             // Find regions. Based on an 'ID field'.
-            this->regions = be::ShapeAnalysis<F>::dirichlet_regions (this->hg, this->c);
+            this->regions = be::ShapeAnalysis<F>::dirichlet_regions (this->hg.get(), this->c);
             // Compute centroids of regions; used to determine aligned-ness of the barrels
-            this->reg_centroids = be::ShapeAnalysis<F>::region_centroids (this->hg, this->regions);
+            this->reg_centroids = be::ShapeAnalysis<F>::region_centroids (this->hg.get(), this->regions);
 
             // based on the reg_centroids, find the sum of squared distances between each
             // simulated barrel and it's experimentally determined location.
             this->sos_distances = F{0};
             for (unsigned int i = 0; i < this->N; ++i) {
                 F idx = static_cast<F>(i) / this->N;
-                F dx = this->reg_centroids[idx].first - (this->expt_centroids[tcnames[idx]].first
-                                                         - this->hg->originalBoundaryCentroid.first);
-                F dy = this->reg_centroids[idx].second - (this->expt_centroids[tcnames[idx]].second
-                                                          - this->hg->originalBoundaryCentroid.second);
+                F dx = this->reg_centroids[idx][0] - (this->expt_centroids[tcnames[idx]].first
+                                                      - this->hg->original_boundary_centroid[0]);
+                F dy = this->reg_centroids[idx][1] - (this->expt_centroids[tcnames[idx]].second
+                                                      - this->hg->original_boundary_centroid[1]);
                 F dsq = dx * dx + dy * dy;
 #if 0
-                DBG2 ("For barrel ID " << tcnames[idx] << ", the sim has centroid locn ("
-                      << this->reg_centroids[idx].first << ","
-                      << this->reg_centroids[idx].second << ") "
-                      << "to compare with expt ("
+                //DBG2 ("For barrel ID " << tcnames[idx] << ", the sim has centroid locn "
+                      << this->reg_centroids[idx] << "to compare with expt ("
                       << this->identified_coords[tcnames[idx]].first << "-"
-                      <<  this->hg->originalBoundaryCentroid.first << ","
+                      <<  this->hg->original_boundary_centroid[0] << ","
                       << this->identified_coords[tcnames[idx]].second << "-"
-                      <<  this->hg->originalBoundaryCentroid.second
+                      <<  this->hg->original_boundary_centroid[1]
                       <<  ") which adds to sos_distances: " << dsq);
 #endif
 #if 0
@@ -1537,12 +1536,11 @@ export namespace be
                           << this->reg_centroids[idx].second << ","
                           << this->expt_centroids[tcnames[idx]].first << ","
                           << this->expt_centroids[tcnames[idx]].second << ","
-                          << this->hg->originalBoundaryCentroid.first <<  ","
-                          << this->hg->originalBoundaryCentroid.second << std::endl;
+                          << this->hg->original_boundary_centroid << std::endl;
 #endif
                 this->sos_distances += dsq;
             }
-            DBG ("overall sos_distances = " << this->sos_distances);
+            //DBG ("overall sos_distances = " << this->sos_distances);
 
             this->area_diff = F{0};
             // What's the area of each identified region?
@@ -1556,7 +1554,7 @@ export namespace be
                 this->area_diffs[i] = std::abs(static_cast<F>(this->region_areas[idx] - this->expt_areas[idx]));
                 this->area_diff += this->area_diffs[i];
             }
-            DBG ("overall area_diff = " << this->area_diff);
+            //DBG ("overall area_diff = " << this->area_diff);
 
             // Compute differences based on barrel ID map. Where hexes are differen
             // between the maps, add F{1} to the metric; if expt barrel is unset, add 0.5.
@@ -1570,10 +1568,10 @@ export namespace be
             }
             // Normalize by the number of hexes:
             this->mapdiff = this->mapdiff / (F)this->nhex;
-            DBG ("overall mapdiff = " << this->mapdiff);
+            //DBG ("overall mapdiff = " << this->mapdiff);
 
             // Find the vertices and construct domains
-            this->domains = be::ShapeAnalysis<F>::dirichlet_vertices (this->hg, this->regions, this->vertices);
+            this->domains = be::ShapeAnalysis<F>::dirichlet_vertices (this->hg.get(), this->regions, this->vertices);
             // Carry out the analysis.
             std::vector<std::pair<F, F>> d_centres;
             this->honda = be::ShapeAnalysis<F>::dirichlet_analyse (this->domains, d_centres, this->honda_arr);

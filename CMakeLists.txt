@@ -108,7 +108,6 @@ set(MY_RD_MODULES
   ${MPLOT_MATHS_READCURVES_MODULES}
   ${MPLOT_READCURVES_MODULES}
   ${MPLOT_SOURCE_DIR}/mplot/HexGridVisual.cppm
-
   ${PROJECT_SOURCE_DIR}/sim/rd_base.cppm
 
   ${MPLOT_READCURVES_MODULES}
@@ -117,6 +116,7 @@ set(MY_RD_MODULES
   ${PROJECT_SOURCE_DIR}/dirichlet/ShapeAnalysis.cppm
 
   ${PROJECT_SOURCE_DIR}/sim/rd_james.cppm
+  ${PROJECT_SOURCE_DIR}/sim/rd_james_comp2.cppm
 )
 list(REMOVE_DUPLICATES MY_RD_MODULES)
 add_library(rd_modules SHARED)

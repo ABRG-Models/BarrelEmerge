@@ -64,7 +64,7 @@ export namespace be
             F maxf = -1e7;
             F minf = +1e7;
             for (auto h : hg->hexen) {
-                if (h.onBoundary() == false) {
+                if (h.on_boundary() == false) {
                     for (unsigned int i = 0; i<N; ++i) {
                         if (f[i][h.vi] > maxf) { maxf = f[i][h.vi]; }
                         if (f[i][h.vi] < minf) { minf = f[i][h.vi]; }
@@ -89,7 +89,7 @@ export namespace be
             // Collate
             for (unsigned int i = 0; i<N; ++i) {
                 for (auto h : hg->hexen) {
-                    if (h.onBoundary() == false) {
+                    if (h.on_boundary() == false) {
                         if (norm_f[i][h.vi] >= threshold) {
                             if ( (h.has_ne() && norm_f[i][h.ne->vi] < threshold)
                                  || (h.has_nne() && norm_f[i][h.nne->vi] < threshold)
@@ -100,7 +100,7 @@ export namespace be
                                 rtn[i].push_back (h);
                             }
                         }
-                    } else { // h.onBoundary() is true
+                    } else { // h.on_boundary() is true
                         if (norm_f[i][h.vi] >= threshold) {
                             rtn[i].push_back (h);
                         }
@@ -127,7 +127,7 @@ export namespace be
             F maxf = -1e7;
             F minf = +1e7;
             for (auto h : hg->hexen) {
-                if (h.onBoundary() == false) {
+                if (h.on_boundary() == false) {
                     for (unsigned int i = 0; i<N; ++i) {
                         if (f[i][h.vi] > maxf) { maxf = f[i][h.vi]; }
                         if (f[i][h.vi] < minf) { minf = f[i][h.vi]; }
@@ -152,18 +152,18 @@ export namespace be
             // Collate
             for (unsigned int i = 0; i<N; ++i) {
                 for (auto h : hg->hexen) {
-                    if (h.onBoundary() == false) {
+                    if (h.on_boundary() == false) {
                         if (norm_f[i][h.vi] >= threshold) {
-                            if ( (h.has_ne() && norm_f[i][h.ne->vi] < threshold)
-                                 || (h.has_nne() && norm_f[i][h.nne->vi] < threshold)
-                                 || (h.has_nnw() && norm_f[i][h.nnw->vi] < threshold)
-                                 || (h.has_nw() && norm_f[i][h.nw->vi] < threshold)
-                                 || (h.has_nsw() && norm_f[i][h.nsw->vi] < threshold)
-                                 || (h.has_nse() && norm_f[i][h.nse->vi] < threshold) ) {
+                            if ( (h.has_n0() && norm_f[i][h.n0->vi] < threshold)
+                                 || (h.has_n1() && norm_f[i][h.n1->vi] < threshold)
+                                 || (h.has_n2() && norm_f[i][h.n2->vi] < threshold)
+                                 || (h.has_n3() && norm_f[i][h.n3->vi] < threshold)
+                                 || (h.has_n4() && norm_f[i][h.n4->vi] < threshold)
+                                 || (h.has_n5() && norm_f[i][h.n5->vi] < threshold) ) {
                                 rtn[h.vi] = (F)i/(F)N;
                             }
                         }
-                    } else { // h.onBoundary() is true
+                    } else { // h.on_boundary() is true
                         if (norm_f[i][h.vi] >= threshold) {
                             rtn[h.vi] = (F)i/(F)N;
                         }
@@ -181,7 +181,7 @@ export namespace be
             unsigned int nhex = hg->num();
             std::vector<F> rtn (nhex, 0.0);
             for (auto h : hg->hexen) {
-                if (h.onBoundary() == false) {
+                if (h.on_boundary() == false) {
                     if (f[h.vi] >= threshold) {
                         if ((h.has_ne() && f[h.ne->vi] < threshold)
                             || (h.has_nne() && f[h.nne->vi] < threshold)
@@ -212,7 +212,7 @@ export namespace be
             F maxf = -1e7;
             F minf = +1e7;
             for (auto h : hg->hexen) {
-                if (h.onBoundary() == false) {
+                if (h.on_boundary() == false) {
                     for (unsigned int i = 0; i<N; ++i) {
                         if (f[i][h.vi] > maxf) { maxf = f[i][h.vi]; }
                         if (f[i][h.vi] < minf) { minf = f[i][h.vi]; }
@@ -237,7 +237,7 @@ export namespace be
             // Collate
             for (unsigned int i = 0; i<N; ++i) {
                 for (auto h : hg->hexen) {
-                    if (h.onBoundary() == false) {
+                    if (h.on_boundary() == false) {
                         if (norm_f[i][h.vi] >= threshold) {
                             if ( (h.has_ne() && norm_f[i][h.ne->vi] < threshold)
                                  || (h.has_nne() && norm_f[i][h.nne->vi] < threshold)
@@ -248,7 +248,7 @@ export namespace be
                                 rtn[h.vi] = (F)(i+1)/(F)(N+1); // only this line...
                             }
                         }
-                    } else { // h.onBoundary() is true
+                    } else { // h.on_boundary() is true
                         if (norm_f[i][h.vi] >= threshold) {
                             rtn[h.vi] = (F)(i+1)/(F)(N+1); // ...and this line differ from get_contour_map()
                         }
@@ -367,7 +367,7 @@ export namespace be
                                     f[h->vi],
                                     sm::vec<F, 2>({F{-1}, f[h->get_neighbour(ni)->vi]}),
                                     h);
-                                a.onBoundary = true;
+                                a.on_boundary = true;
                                 vertices.push_back (a);
 
                             } else {
@@ -381,7 +381,7 @@ export namespace be
                                         f[h->vi],
                                         sm::vec<F, 2>({f[h->get_neighbour(ni)->vi], F{-1}}),
                                         h);
-                                    a.onBoundary = true;
+                                    a.on_boundary = true;
                                     vertices.push_back (a);
                                 }
                             }
@@ -935,7 +935,7 @@ export namespace be
             // Now move on to the next vertex in the domain, re-calling process_domain
             // recursively, or exiting if we got to the start of the domain perimeter. We
             // shouldn't get anywhere close to the recursion limit in this system.
-            if (dv->onBoundary == false) {
+            if (dv->on_boundary == false) {
                 if constexpr (dbg) { std::cout << "Recursively call process_domain...\n"; }
                 return process_domain (hg, f, dv, vertices, domain, first_vtx);
             }

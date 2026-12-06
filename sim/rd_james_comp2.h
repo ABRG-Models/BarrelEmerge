@@ -29,61 +29,64 @@
  * Author: Seb James
  * Date: June 2019 - July 2020
  */
-
-#include "rd_james.h"
+module;
 
 #include <vector>
 #include <array>
 #include <iostream>
 
-template <class Flt>
-class RD_James_comp2 : public RD_James<Flt>
+export module be.rd_james_comp2;
+
+import be.rd_james;
+
+template <class F>
+class RD_James_comp2 : public RD_James<F>
 {
 public:
     /*!
      * Parameter which controls the strength of diffusion away from
      * axon branching of other TC types.
      */
-    alignas(alignof(std::vector<Flt>))
-    std::vector<Flt> epsilon;
+    alignas(alignof(std::vector<F>))
+    std::vector<F> epsilon;
     //! epsilon / (N-1)
-    alignas(alignof(std::vector<Flt>))
-    std::vector<Flt> epsilonOverNm1;
+    alignas(alignof(std::vector<F>))
+    std::vector<F> epsilonOverNm1;
 
     /*!
      * \hat{a}_i. Recomputed for each new i, so doesn't need to be a
      * vector of vectors.
      */
-    alignas(alignof(std::vector<Flt>))
-    std::vector<Flt> ahat;
+    alignas(alignof(std::vector<F>))
+    std::vector<F> ahat;
 
     /*!
      * This holds the two components of the gradient field of the
      * scalar value \hat{a}_i(x,t), which is the sum of the branching
      * densities of all axon types except i.
      */
-    alignas(alignof(std::array<std::vector<Flt>, 2>))
-    std::array<std::vector<Flt>, 2> grad_ahat;
+    alignas(alignof(std::array<std::vector<F>, 2>))
+    std::array<std::vector<F>, 2> grad_ahat;
 
     /*!
      * divergence of \hat{a}_i(x,t).
      */
-    alignas(alignof(std::vector<Flt>))
-    std::vector<Flt> div_ahat;
+    alignas(alignof(std::vector<F>))
+    std::vector<F> div_ahat;
 
     /*!
      * \bar{a}_i - result of processing a_i through a sigmoid.
      */
-    alignas(alignof(std::vector<Flt>))
-    std::vector<Flt> abar;
-    alignas(alignof(std::array<std::vector<Flt>, 2>))
-    std::array<std::vector<Flt>, 2> grad_abar;
+    alignas(alignof(std::vector<F>))
+    std::vector<F> abar;
+    alignas(alignof(std::array<std::vector<F>, 2>))
+    std::array<std::vector<F>, 2> grad_abar;
 
     /*!
      * Simple constructor; no arguments. Just calls base constructor
      */
     RD_James_comp2 (void)
-        : RD_James<Flt>() {
+        : RD_James<F>() {
     }
 
     /*!
@@ -91,7 +94,7 @@ public:
      * resizes.
      */
     virtual void allocate (void) {
-        RD_James<Flt>::allocate();
+        RD_James<F>::allocate();
         this->resize_vector_variable (this->ahat);
         this->resize_gradient_field (this->grad_ahat);
         this->resize_vector_variable (this->div_ahat);
@@ -102,7 +105,7 @@ public:
         this->resize_vector_param (this->epsilonOverNm1, this->N);
     }
     virtual void init (void) {
-        RD_James<Flt>::init();
+        RD_James<F>::init();
         this->zero_vector_variable (this->ahat);
         this->zero_gradient_field (this->grad_ahat);
         this->zero_vector_variable (this->div_ahat);
@@ -141,21 +144,21 @@ public:
      * necessary, but it is not (though use of a transfer function does extend the range
      * of parameters for which this model is stable).
      */
-    virtual void compute_divJ (std::vector<Flt>& fa, unsigned int i) {
+    virtual void compute_divJ (std::vector<F>& fa, unsigned int i) {
 
         // Now prefer if constexpr, but icc doesn't like pragma omp inside an if constexpr.
 #ifdef SIGMOID_ROLLOFF_FOR_A
         // Compute \bar{a}_i and its spatial gradient
-        Flt h = 2.0; // height parameter for sigmoid
-        Flt o = 5.0; // offset
-        Flt s = 0.5; // sharpness
+        F h = 2.0; // height parameter for sigmoid
+        F o = 5.0; // offset
+        F s = 0.5; // sharpness
 #pragma omp parallel for
         for (unsigned int hi=0; hi<this->nhex; ++hi) {
             this->abar[hi] = h / (1 - exp (o - s * fa[hi]));
         }
         this->spacegrad2D (this->abar, this->grad_abar);
 #elif defined LINEAR_MAX
-        Flt h = 2.0; // Max value for a
+        F h = 2.0; // Max value for a
 #pragma omp parallel for
         for (unsigned int hi=0; hi<this->nhex; ++hi) {
             this->abar[hi] = fa[hi] > h ? h : fa[hi];
@@ -173,24 +176,24 @@ public:
             // 1. The D Del^2 a_i term. Eq. 18.
             // 1a. Or D Del^2 Sum(a_i) (new)
             // Compute the sum around the neighbours
-            Flt thesum = -6 * fa[hi];
+            F thesum = -6 * fa[hi];
 
-            thesum += fa[(HAS_NE(hi)  ? NE(hi)  : hi)];
-            thesum += fa[(HAS_NNE(hi) ? NNE(hi) : hi)];
-            thesum += fa[(HAS_NNW(hi) ? NNW(hi) : hi)];
-            thesum += fa[(HAS_NW(hi)  ? NW(hi)  : hi)];
-            thesum += fa[(HAS_NSW(hi) ? NSW(hi) : hi)];
-            thesum += fa[(HAS_NSE(hi) ? NSE(hi) : hi)];
+            thesum += fa[(this->hg->d_n0[hi] != -1 ? this->hg->d_n0[hi] : hi)];
+            thesum += fa[(this->hg->d_n1[hi] != -1 ? this->hg->d_n1[hi] : hi)];
+            thesum += fa[(this->hg->d_n2[hi] != -1 ? this->hg->d_n2[hi] : hi)];
+            thesum += fa[(this->hg->d_n3[hi] != -1 ? this->hg->d_n3[hi] : hi)];
+            thesum += fa[(this->hg->d_n4[hi] != -1 ? this->hg->d_n4[hi] : hi)];
+            thesum += fa[(this->hg->d_n5[hi] != -1 ? this->hg->d_n5[hi] : hi)];
 
             // Multiply sum by 2D/3d^2 to give term1
-            Flt term1 = this->twoDover3dd * thesum;
+            F term1 = this->twoDover3dd * thesum;
             if (std::isnan(term1)) {
                 std::cerr << "term1 isnan" << std::endl;
                 std::cerr << "thesum is " << thesum << " fa[hi=" << hi << "] = " << fa[hi] << std::endl;
                 exit (21);
             }
 
-            Flt term1_1 = Flt{0};
+            F term1_1 = F{0};
 #if defined SIGMOID_ROLLOFF_FOR_A || defined LINEAR_MAX
             // Term 1.1 is epsilon/N-1 abar div(ahat)
             term1_1 = this->epsilonOverNm1[i] * abar[hi] * this->div_ahat[hi];
@@ -205,7 +208,7 @@ public:
                 exit (21);
             }
 
-            Flt term1_2 = Flt{0};
+            F term1_2 = F{0};
 #if defined SIGMOID_ROLLOFF_FOR_A || defined LINEAR_MAX
             // Term 1.2 is F/N-1 grad(ahat) . grad(abar)
             term1_2 = this->epsilonOverNm1[i] * (this->grad_ahat[0][hi] * this->grad_abar[0][hi]
@@ -226,12 +229,14 @@ public:
                 }
                 if (std::isnan(this->grad_abar[0][hi])) {
                     std::cerr << "grad_abar[0][hi] isnan; abar is " << this->abar[hi] << ", neighbouring abars: "
+                    #if 0
                               << "NE: " << (HAS_NE(hi) ? this->abar[NE(hi)] : -1)
                               << ", NNE: " << (HAS_NNE(hi) ? this->abar[NNE(hi)] : -1)
                               << ", NNW: " << (HAS_NNW(hi) ? this->abar[NNW(hi)] : -1)
                               << ", NW: " << (HAS_NW(hi) ? this->abar[NW(hi)] : -1)
                               << ", NSW: " << (HAS_NSW(hi) ? this->abar[NSW(hi)] : -1)
                               << ", NSE: " << (HAS_NSE(hi) ? this->abar[NSE(hi)] : -1)
+                    #endif
                               << "\n";
                 }
                 if (std::isnan(this->grad_abar[1][hi])) {
@@ -241,11 +246,11 @@ public:
             }
 
             // 2. The (a div(g)) term.
-            Flt term2 = 0.0;
+            F term2 = 0.0;
 
             // 3. Third term is this->g . grad a_i. Should not contribute to J, as
             // g(x) decays towards boundary.
-            Flt term3 = 0.0;
+            F term3 = 0.0;
 
             for (unsigned int m =0 ; m < this->M; ++m) {
                 if (this->stepCount >= this->guidance_time_onset[m]) {
@@ -267,13 +272,15 @@ public:
     void compute_divahat (void) {
 #pragma omp parallel for
         for (unsigned int hi=0; hi<this->nhex; ++hi) {
-            Flt thesum = -6 * this->ahat[hi];
-            thesum += this->ahat[(HAS_NE(hi)  ? NE(hi)  : hi)];
-            thesum += this->ahat[(HAS_NNE(hi) ? NNE(hi) : hi)];
-            thesum += this->ahat[(HAS_NNW(hi) ? NNW(hi) : hi)];
-            thesum += this->ahat[(HAS_NW(hi)  ? NW(hi)  : hi)];
-            thesum += this->ahat[(HAS_NSW(hi) ? NSW(hi) : hi)];
-            thesum += this->ahat[(HAS_NSE(hi) ? NSE(hi) : hi)];
+            F thesum = -6 * this->ahat[hi];
+
+            thesum += this->ahat[(this->hg->d_n0[hi] != -1 ? this->hg->d_n0[hi] : hi)];
+            thesum += this->ahat[(this->hg->d_n1[hi] != -1 ? this->hg->d_n1[hi] : hi)];
+            thesum += this->ahat[(this->hg->d_n2[hi] != -1 ? this->hg->d_n2[hi] : hi)];
+            thesum += this->ahat[(this->hg->d_n3[hi] != -1 ? this->hg->d_n3[hi] : hi)];
+            thesum += this->ahat[(this->hg->d_n4[hi] != -1 ? this->hg->d_n4[hi] : hi)];
+            thesum += this->ahat[(this->hg->d_n5[hi] != -1 ? this->hg->d_n5[hi] : hi)];
+
             this->div_ahat[hi] = this->twoover3dd * thesum;
             if (std::isnan(this->div_ahat[hi])) {
                 std::cerr << "div ahat isnan" << std::endl;
@@ -321,17 +328,17 @@ public:
             // --- END specific to comp2 method ---
 
             // Runge-Kutta integration for A
-            std::vector<Flt> qq(this->nhex, 0.0);
+            std::vector<F> qq(this->nhex, 0.0);
             this->compute_divJ (this->a[i], i); // populates divJ[i]
 
-            std::vector<Flt> k1(this->nhex, 0.0);
+            std::vector<F> k1(this->nhex, 0.0);
 #pragma omp parallel for
             for (unsigned int h=0; h<this->nhex; ++h) {
                 k1[h] = this->divJ[i][h] - this->dc[i][h];
                 qq[h] = this->a[i][h] + k1[h] * this->halfdt;
             }
 
-            std::vector<Flt> k2(this->nhex, 0.0);
+            std::vector<F> k2(this->nhex, 0.0);
             this->compute_divJ (qq, i);
 #pragma omp parallel for
             for (unsigned int h=0; h<this->nhex; ++h) {
@@ -339,7 +346,7 @@ public:
                 qq[h] = this->a[i][h] + k2[h] * this->halfdt;
             }
 
-            std::vector<Flt> k3(this->nhex, 0.0);
+            std::vector<F> k3(this->nhex, 0.0);
             this->compute_divJ (qq, i);
 #pragma omp parallel for
             for (unsigned int h=0; h<this->nhex; ++h) {
@@ -347,7 +354,7 @@ public:
                 qq[h] = this->a[i][h] + k3[h] * this->dt;
             }
 
-            std::vector<Flt> k4(this->nhex, 0.0);
+            std::vector<F> k4(this->nhex, 0.0);
             this->compute_divJ (qq, i);
 #pragma omp parallel for
             for (unsigned int h=0; h<this->nhex; ++h) {
@@ -356,7 +363,7 @@ public:
             }
 #if 0
             // Find max and min of this->a[i] and report when the max of maxes gets maxer...
-            pair<Flt, Flt> mm = morph::MathAlgo::maxmin (this->a[i]);
+            pair<F, F> mm = morph::MathAlgo::maxmin (this->a[i]);
 #endif
 
 #if 0
