@@ -837,6 +837,8 @@ export namespace be
         {
             sm::scale<F> s;
             s.compute_scaling (this->gamma_min, this->gamma_max);
+            //std::cout << "gamma scaling: " << s << std::endl;
+            //std::cout << "gamma["<<m<<"]["<<i<<"] = " << this->gamma[m][i] << std::endl;
             return s.transform_one(this->gamma[m][i]);
         }
 

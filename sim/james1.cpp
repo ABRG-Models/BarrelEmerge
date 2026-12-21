@@ -558,6 +558,7 @@ int main (int argc, char **argv)
     // The second is the colour scaling.
     sm::scale<FLT> ctr_cscale; ctr_cscale.set_params (1.0f, 0.0f);
     std::vector<FLT> zeromap (RD.nhex, static_cast<FLT>(0.0));
+    std::vector<sm::vec<FLT>> zeromapV (RD.nhex, sm::vec<FLT>{});
     if (plot_contours) {
         spatOff = { xzero, 0.0, 0.0 };
         // special scaling for contours. flat in Z, but still colourful
@@ -592,10 +593,11 @@ int main (int argc, char **argv)
         spatOff = { xzero, 0.0, 0.0 };
         auto hgv_dr = std::make_unique<mplot::HexGridVisual<FLT>> (RD.hg.get(), spatOff);
         hgv_dr->set_parent (plt.get_id());
-        hgv_dr->setScalarData (&zeromap);
+        hgv_dr->setVectorData (&zeromapV);
         hgv_dr->zScale = null_zscale;
         hgv_dr->colourScale = ctr_cscale;
-        hgv_dr->cm.setType (mplot::ColourMapType::Rainbow);
+        hgv_dr->cm.setType (mplot::ColourMapType::Duochrome);
+        hgv_dr->cm.setHueGB();
         hgv_dr->addLabel ("argmax(c_i)", {0.0f, 1.3f, 0.0f},
                           mplot::TextFeatures (0.1f, mplot::colour::khaki1));
         hgv_dr->finalize();
@@ -761,7 +763,9 @@ int main (int argc, char **argv)
 
 #if 0
                 // FIXME: Reinstate!
-                if (plot_contours) { c_ctr_grid->updateData (static_cast< std::vector<sm::vec<float, 3>>* >(&ctrmap_colours)); }
+                if (plot_contours) {
+                    c_ctr_grid->updateData (static_cast<std::vector<sm::vec<float, 3>>*>(&ctrmap_colours));
+                }
 #endif
 
                 if (plot_a_contours) {
@@ -789,13 +793,15 @@ int main (int argc, char **argv)
                                                                // multi-coloured scheme
                         unsigned int idx = static_cast<unsigned int>(idx_f);
                         duocolours[i] = {
-                            FLT{0},
+                            //FLT{0},
                             RD.getGammaNormalized (0, idx),
                             RD.getGammaNormalized (1, idx)
+                            , FLT{0}
                         };
                     }
 
                     dr_grid->mplot::VisualDataModel<FLT>::updateData (&duocolours);
+                    dr_grid->reinit();
                 }
 
                 // With the new all-in-one-window OpenGL format, there's only one savePngs
