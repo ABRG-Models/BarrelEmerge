@@ -23,6 +23,7 @@ set(OpenGL_GL_PREFERENCE "GLVND") # Following `cmake --help-policy CMP0072`
 find_package(OpenGL REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
 find_package(Freetype REQUIRED)
+find_package(OpenMP)
 
 #
 # Define locations of our three submodules, located in extern/
@@ -124,6 +125,15 @@ target_sources(rd_modules
   PUBLIC FILE_SET CXX_MODULES BASE_DIRS ${PROJECT_SOURCE_DIR}
   FILES ${MY_RD_MODULES}
 )
-target_link_libraries(rd_modules OpenGL::GL Freetype::Freetype glfw glad mplot_fontdata ${HDF5_LIBRARIES})
+target_link_libraries(rd_modules OpenGL::GL OpenMP::OpenMP_CXX Freetype::Freetype glfw glad mplot_fontdata ${HDF5_LIBRARIES})
 
 add_subdirectory(sim)
+
+# For debugging of variables:
+option(DEBUG_VARIABLES OFF)
+if(DEBUG_VARIABLES)
+  get_cmake_property(_variableNames VARIABLES)
+  foreach(_variableName ${_variableNames})
+    message(STATUS "${_variableName}=${${_variableName}}")
+  endforeach()
+endif(DEBUG_VARIABLES)

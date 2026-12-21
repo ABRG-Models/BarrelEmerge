@@ -925,7 +925,7 @@ int main (int argc, char **argv)
 
 #ifdef COMPILE_PLOTTING
     if (sighandling::user_interrupt == false) {
-        std::cout << "Press x in graphics window to exit.\n";
+        std::cout << "Press Ctrl-q in graphics window to exit.\n";
         plt.keepOpen();
     }
 #endif

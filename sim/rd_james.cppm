@@ -49,6 +49,7 @@ import sm.hdfdata;
 import sm.hex;
 import sm.hexgrid;
 import sm.hexgrid.hdf;
+import sm.algo.hexgrid;
 import sm.random;
 import sm.scale;
 
@@ -363,7 +364,7 @@ export namespace be
         bool dirichletComputed = false;
 
         //! Key-mapped coordinates of experimental barrels
-        std::map<std::string, std::pair<float, float>> expt_centroids;
+        std::map<std::string, sm::vec<float, 2>> expt_centroids;
 
         /*!
          * From the contour information in the SVG, determine experimental barrel identity
@@ -429,8 +430,8 @@ export namespace be
                     // scale 0.05 to 1. So if distance from boundary > 0.05, noise has
                     // normal value. Close to boundary, noise is less.
                     vv[i][h.vi] = rng.get() * this->aNoiseGain + (this->aInitialOffset * gp[i].gain);
-                    if (h.distToBoundary > -0.5) { // It's possible that distToBoundary is set to -1
-                        F bSig = F{1} / ( F{1} + std::exp (-F{100} * (h.distToBoundary - this->boundaryFalloffDist)) );
+                    if (h.dist_to_boundary > -0.5) { // It's possible that dist_to_boundary is set to -1
+                        F bSig = F{1} / ( F{1} + std::exp (-F{100} * (h.dist_to_boundary - this->boundaryFalloffDist)) );
                         vv[i][h.vi] = vv[i][h.vi] * bSig;
                     }
                 }
@@ -458,8 +459,8 @@ export namespace be
             }
 
             // Set up the Gaussian convolution kernel on a circular HexGrid.
-            sm::hexgrid<F> kernel(this->hextohex_d, F{20}*this->mNoiseSigma, 0);
-            kernel.setCircularBoundary (F{6}*this->mNoiseSigma);
+            sm::hexgrid<F> kernel(this->hextohex_d, F{20} * this->mNoiseSigma, 0);
+            kernel.set_circular_boundary (F{6} * this->mNoiseSigma);
             std::vector<F> kerneldata (kernel.num(), F{0});
             // Once-only parts of the calculation of the Gaussian.
             F one_over_sigma_root_2_pi = 1 / this->mNoiseSigma * 2.506628275;
@@ -477,7 +478,7 @@ export namespace be
             std::vector<F> convolved (v.size(), F{0});
 
             // Call the convolution method from HexGrid:
-            this->hg->convolve (kernel, kerneldata, noise, convolved);
+            sm::algo::hexgrid::convolve (*this->hg, kernel, kerneldata, noise, convolved);
 
             // Now add the noise to the vector:
             for (size_t h = 0; h < v.size(); ++h) {
@@ -734,8 +735,8 @@ export namespace be
             // Set up the barrel regions
             std::list<sm::bezcurvepath<float>> ers = this->r.getEnclosedRegions();
             for (auto er : ers) {
-                std::pair<float, float> regCentroid; // Don't use it for now...
-                typename std::vector<typename std::list<sm::hex<F>>::iterator> regHexes = this->hg->getRegion (er, regCentroid);
+                sm::vec<float, 2> regCentroid; // Don't use it for now...
+                typename std::vector<typename std::list<sm::hex<F>>::iterator> regHexes = this->hg->get_region (er, regCentroid);
                 std::string idstr("unknown");
                 if (er.name.substr(0,3) == "ol_") { // "ol_" for "outline"
                     idstr = er.name.substr(3);
@@ -762,7 +763,7 @@ export namespace be
             for (unsigned int i=0; i<this->N; ++i) {
                 for (auto h : this->hg->hexen) {
                     // Sigmoid/logistic fn params: 100 sharpness, 0.02 dist offset from boundary
-                    F bSig = F{1} / ( F{1} + std::exp (-100.0*(h.distToBoundary-this->boundaryFalloffDist)) );
+                    F bSig = F{1} / ( F{1} + std::exp (F{-100} * (h.dist_to_boundary - this->boundaryFalloffDist)) );
                     for (unsigned int m = 0; m<this->M; ++m) {
                         this->g[m][i][0][h.vi] += (this->gamma[m][i] * this->grad_rho[m][0][h.vi]) * bSig;
                         this->g[m][i][1][h.vi] += (this->gamma[m][i] * this->grad_rho[m][1][h.vi]) * bSig;
@@ -1269,17 +1270,17 @@ export namespace be
                         }
                         if (this->hg->d_n1[hi] != -1) {
                             divg[m] += /*cos (60)*/ 0.5 * (this->g[m][i][0][this->hg->d_n1[hi]] + this->g[m][i][0][hi])
-                            +  (/*sin (60)*/ this->R3_OVER_2 * (this->g[m][i][1][this->hg->d_n1[hi]] + this->g[m][i][1][hi]));
+                            +  (/*sin (60)*/ sm::mathconst<F>::root_3_over_2 * (this->g[m][i][1][this->hg->d_n1[hi]] + this->g[m][i][1][hi]));
                         } else {
                             //divg += /*cos (60)*/ (0.5 * (this->g[i][0][hi]))
-                            //    +  (/*sin (60)*/ this->R3_OVER_2 * (this->g[i][1][hi]));
+                            //    +  (/*sin (60)*/ sm::mathconst<F>::root_3_over_2 * (this->g[i][1][hi]));
                         }
                         if (this->hg->d_n2[hi] != -1) {
                             divg[m] += -(/*cos (120)*/ 0.5 * (this->g[m][i][0][this->hg->d_n2[hi]] + this->g[m][i][0][hi]))
-                            +    (/*sin (120)*/ this->R3_OVER_2 * (this->g[m][i][1][this->hg->d_n2[hi]] + this->g[m][i][1][hi]));
+                            +    (/*sin (120)*/ sm::mathconst<F>::root_3_over_2 * (this->g[m][i][1][this->hg->d_n2[hi]] + this->g[m][i][1][hi]));
                         } else {
                             //divg += -(/*cos (120)*/ 0.5 * (this->g[i][0][hi]))
-                            //    +    (/*sin (120)*/ this->R3_OVER_2 * (this->g[i][1][hi]));
+                            //    +    (/*sin (120)*/ sm::mathconst<F>::root_3_over_2 * (this->g[i][1][hi]));
                         }
                         if (this->hg->d_n3[hi] != -1) {
                             divg[m] -= /*cos (180)*/ (this->g[m][i][0][this->hg->d_n3[hi]] + this->g[m][i][0][hi]);
@@ -1288,17 +1289,17 @@ export namespace be
                         }
                         if (this->hg->d_n4[hi] != -1) {
                             divg[m] -= (/*cos (240)*/ 0.5 * (this->g[m][i][0][this->hg->d_n4[hi]] + this->g[m][i][0][hi])
-                                        + ( /*sin (240)*/ this->R3_OVER_2 * (this->g[m][i][1][this->hg->d_n4[hi]] + this->g[m][i][1][hi])));
+                                        + ( /*sin (240)*/ sm::mathconst<F>::root_3_over_2 * (this->g[m][i][1][this->hg->d_n4[hi]] + this->g[m][i][1][hi])));
                         } else {
                             divg[m] -= (/*cos (240)*/ 0.5 * (this->g[m][i][0][hi])
-                                        + (/*sin (240)*/ this->R3_OVER_2 * (this->g[m][i][1][hi])));
+                                        + (/*sin (240)*/ sm::mathconst<F>::root_3_over_2 * (this->g[m][i][1][hi])));
                         }
                         if (this->hg->d_n5[hi] != -1) {
                             divg[m] += /*cos (300)*/ 0.5 * (this->g[m][i][0][this->hg->d_n5[hi]] + this->g[m][i][0][hi])
-                            - ( /*sin (300)*/ this->R3_OVER_2 * (this->g[m][i][1][this->hg->d_n5[hi]] + this->g[m][i][1][hi]));
+                            - ( /*sin (300)*/ sm::mathconst<F>::root_3_over_2 * (this->g[m][i][1][this->hg->d_n5[hi]] + this->g[m][i][1][hi]));
                         } else {
                             divg[m] += /*cos (300)*/ 0.5 * (this->g[m][i][0][hi])
-                            - ( /*sin (300)*/ this->R3_OVER_2 * (this->g[m][i][1][hi]));
+                            - ( /*sin (300)*/ sm::mathconst<F>::root_3_over_2 * (this->g[m][i][1][hi]));
                         }
 
                         this->divg_over3d[m][i][hi] = divg[m] * this->oneover3d;
@@ -1368,8 +1369,8 @@ export namespace be
         void gaussian1D_guidance (unsigned int m)
         {
             for (auto h : this->hg->hexen) {
-                F cosphi = (F) std::cos (this->TWOPI_OVER_360 * this->guidance_phi[m]);
-                F sinphi = (F) std::sin (this->TWOPI_OVER_360 * this->guidance_phi[m]);
+                F cosphi = std::cos (sm::mathconst<F>::deg2rad * this->guidance_phi[m]);
+                F sinphi = std::sin (sm::mathconst<F>::deg2rad * this->guidance_phi[m]);
                 //DBG2 ("phi: " << guidance_phi[m] << " degrees");
                 F x_ = (h.x * cosphi) + (h.y * sinphi);
                 this->rho[m][h.vi] = guidance_gain[m] * std::exp(-((x_-guidance_offset[m])*(x_-guidance_offset[m])) / guidance_width[m]);
@@ -1389,8 +1390,8 @@ export namespace be
             F y_ = (F)F{0};
 
             // Rotate the initial location of the 2D Gaussian
-            F cosphi = (F) std::cos (this->TWOPI_OVER_360 * this->guidance_phi[m]);
-            F sinphi = (F) std::sin (this->TWOPI_OVER_360 * this->guidance_phi[m]);
+            F cosphi = std::cos (sm::mathconst<F>::deg2rad * this->guidance_phi[m]);
+            F sinphi = std::sin (sm::mathconst<F>::deg2rad * this->guidance_phi[m]);
             F x_gCentre = (x_ * cosphi) + (y_ * sinphi);
             F y_gCentre = - (x_ * sinphi) + (y_ * cosphi);
 
@@ -1411,8 +1412,8 @@ export namespace be
         void exponential_guidance (unsigned int m)
         {
             for (auto h : this->hg->hexen) {
-                F cosphi = (F) std::cos (this->TWOPI_OVER_360 * this->guidance_phi[m]);
-                F sinphi = (F) std::sin (this->TWOPI_OVER_360 * this->guidance_phi[m]);
+                F cosphi = std::cos (sm::mathconst<F>::deg2rad * this->guidance_phi[m]);
+                F sinphi = std::sin (sm::mathconst<F>::deg2rad * this->guidance_phi[m]);
                 F x_ = (h.x * cosphi) + (h.y * sinphi);
                 this->rho[m][h.vi] = std::exp (this->guidance_gain[m] * (x_-guidance_offset[m]));
             }
@@ -1424,8 +1425,8 @@ export namespace be
         void sigmoid_guidance (unsigned int m)
         {
             for (auto h : this->hg->hexen) {
-                F cosphi = (F) cos (this->TWOPI_OVER_360 * this->guidance_phi[m]);
-                F sinphi = (F) sin (this->TWOPI_OVER_360 * this->guidance_phi[m]);
+                F cosphi = (F) cos (sm::mathconst<F>::deg2rad * this->guidance_phi[m]);
+                F sinphi = (F) sin (sm::mathconst<F>::deg2rad * this->guidance_phi[m]);
                 //DBG2 ("phi= " << this->guidance_phi[m] << ". cosphi: " << cosphi << " sinphi: " << sinphi);
                 F x_ = (h.x * cosphi) + (h.y * sinphi);
                 //DBG2 ("x_[" << h.vi << "] = " << x_);
@@ -1442,8 +1443,8 @@ export namespace be
             F themax = -1e7;
             F themin = 1e7;
             for (auto h : this->hg->hexen) {
-                F cosphi = (F) cos (this->TWOPI_OVER_360 * this->guidance_phi[m]);
-                F sinphi = (F) sin (this->TWOPI_OVER_360 * this->guidance_phi[m]);
+                F cosphi = (F) cos (sm::mathconst<F>::deg2rad * this->guidance_phi[m]);
+                F sinphi = (F) sin (sm::mathconst<F>::deg2rad * this->guidance_phi[m]);
                 F x_ = F{0};
                 if (this->doFgfDuplication == true) {
                     x_ = (std::abs(h.x) * cosphi) + (h.y * sinphi);
@@ -1465,8 +1466,8 @@ export namespace be
         {
             for (auto h : this->hg->hexen) {
                 // Initial position is guidance_offset * cosphi/sinphi
-                F cosphi = (F) cos (this->TWOPI_OVER_360 * this->guidance_phi[m]);
-                F sinphi = (F) sin (this->TWOPI_OVER_360 * this->guidance_phi[m]);
+                F cosphi = (F) cos (sm::mathconst<F>::deg2rad * this->guidance_phi[m]);
+                F sinphi = (F) sin (sm::mathconst<F>::deg2rad * this->guidance_phi[m]);
                 F x_centre = guidance_offset[m] * cosphi;
                 F y_centre = guidance_offset[m] * sinphi;
 
@@ -1495,7 +1496,7 @@ export namespace be
         /*!
          * Compute Dirichlet analysis on the c variable
          */
-        void dirichlet (void)
+        void dirichlet()
         {
             // Don't recompute unnecessarily
             if (this->dirichletComputed == true) {
@@ -1516,9 +1517,9 @@ export namespace be
             this->sos_distances = F{0};
             for (unsigned int i = 0; i < this->N; ++i) {
                 F idx = static_cast<F>(i) / this->N;
-                F dx = this->reg_centroids[idx][0] - (this->expt_centroids[tcnames[idx]].first
+                F dx = this->reg_centroids[idx][0] - (this->expt_centroids[tcnames[idx]][0]
                                                       - this->hg->original_boundary_centroid[0]);
-                F dy = this->reg_centroids[idx][1] - (this->expt_centroids[tcnames[idx]].second
+                F dy = this->reg_centroids[idx][1] - (this->expt_centroids[tcnames[idx]][1]
                                                       - this->hg->original_boundary_centroid[1]);
                 F dsq = dx * dx + dy * dy;
 #if 0
@@ -1573,7 +1574,7 @@ export namespace be
             // Find the vertices and construct domains
             this->domains = be::ShapeAnalysis<F>::dirichlet_vertices (this->hg.get(), this->regions, this->vertices);
             // Carry out the analysis.
-            std::vector<std::pair<F, F>> d_centres;
+            std::vector<sm::vec<F, 2>> d_centres;
             this->honda = be::ShapeAnalysis<F>::dirichlet_analyse (this->domains, d_centres, this->honda_arr);
 
             this->dirichletComputed = true;
