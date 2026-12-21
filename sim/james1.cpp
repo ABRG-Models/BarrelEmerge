@@ -742,7 +742,6 @@ int main (int argc, char **argv)
 #ifdef COMPILE_PLOTTING
 
             if ((RD.stepCount % plotevery) == 0) {
-                std::cout << "Plot at step " << RD.stepCount << std::endl;
                 // Do a plot of the ctrs as found.
                 std::vector<FLT> ctrmap = be::ShapeAnalysis<FLT>::get_contour_map (RD.hg.get(), RD.c, RD.contour_threshold);
                 if (ctrmap_colours.size() != ctrmap.size()) { ctrmap_colours.resize(ctrmap.size()); }
@@ -825,7 +824,6 @@ int main (int argc, char **argv)
 
             // Save data every 'logevery' steps
             if ((RD.stepCount % logevery) == 0) {
-                std::cout << "NOT Logging data at step " << RD.stepCount << std::endl;
                 RD.save();
 
                 // Fixme. Save the hex contours in their own file. Each Hex has a save() method.
@@ -835,7 +833,7 @@ int main (int argc, char **argv)
                     // We HAVE to RD.dirichlet again, in case the frequency at which we're plotting is
                     // different from the frequency at which we're loggin.
                     RD.dirichlet();
-                    //RD.saveDirichletDomains();
+                    RD.saveDirichletDomains();
                 }
             }
 

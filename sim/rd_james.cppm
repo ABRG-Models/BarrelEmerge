@@ -907,10 +907,8 @@ export namespace be
             }
             data.add_contained_vals ("/n", this->n);
 
-#if 0 // FIXME
             // Dirichlet regions here (as same size as n, c etc) Dirichlet vertices in dv.h5.
-            data.add_contained_vals ("/dr", this->regions); // don't know why this fails
-#endif
+            data.add_contained_vals ("/dr", this->regions);
         }
 
         void saveHG (void)
