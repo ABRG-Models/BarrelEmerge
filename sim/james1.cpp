@@ -68,11 +68,11 @@ namespace sighandling
 
 //! Include the relevant reaction diffusion class
 #if defined DIVNORM
-//#include "rd_james_divnorm.h"
+import be.rd_james_divnorm;
 #elif defined DNCOMP_PERGROUP
 //#include "rd_james_dncomp_pergroup.h"
 #elif defined DNCOMP
-//#include "rd_james_dncomp.h"
+import be.rd_james_dncomp;
 #elif defined COMP2
 import be.rd_james_comp2;
 #else
