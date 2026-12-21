@@ -191,7 +191,6 @@ int main (int argc, char **argv)
      * Get simulation-wide parameters from JSON
      */
     const unsigned int steps = conf.get<unsigned int> ("steps", 1000UL);
-    std::cout << "Running for " << steps << " steps\n";
     if (steps == 0) {
         std::cerr << "Not much point simulating 0 steps! Exiting." << std::endl;
         return 1;
@@ -762,9 +761,8 @@ int main (int argc, char **argv)
                 }
 
                 if (plot_contours) {
-                    //c_ctr_grid->mplot::VisualDataModel<FLT>::updateData (static_cast<std::vector<sm::vec<float, 3>>*>(&ctrmap_colours));
                     c_ctr_grid->mplot::VisualDataModel<FLT>::updateData (&ctrmap_colours);
-                    c_ctr_grid->reinit(); // ??
+                    c_ctr_grid->reinit();
                 }
 
                 if (plot_a_contours) {
@@ -791,12 +789,7 @@ int main (int argc, char **argv)
                                                                // what I used for the
                                                                // multi-coloured scheme
                         unsigned int idx = static_cast<unsigned int>(idx_f);
-                        duocolours[i] = {
-                            //FLT{0},
-                            RD.getGammaNormalized (0, idx),
-                            RD.getGammaNormalized (1, idx)
-                            , FLT{0}
-                        };
+                        duocolours[i] = { RD.getGammaNormalized (0, idx), RD.getGammaNormalized (1, idx), FLT{0} };
                     }
 
                     dr_grid->mplot::VisualDataModel<FLT>::updateData (&duocolours);
@@ -843,7 +836,6 @@ int main (int argc, char **argv)
             }
 #endif
             if (RD.stepCount > steps) {
-                std::cout << "RD.stepCount = " << RD.stepCount << " > steps = " << steps << " finishing\n";
                 sighandling::finished = true;
             }
         }
