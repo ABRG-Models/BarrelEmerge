@@ -564,10 +564,11 @@ int main (int argc, char **argv)
         // special scaling for contours. flat in Z, but still colourful
         auto hgv_contours = std::make_unique<mplot::HexGridVisual<FLT>>(RD.hg.get(), spatOff);
         hgv_contours->set_parent (plt.get_id());
-        hgv_contours->setScalarData (&zeromap);
+        hgv_contours->setVectorData (&zeromapV);
         hgv_contours->zScale = null_zscale;
         hgv_contours->colourScale = ctr_cscale;
-        hgv_contours->cm.setType (mplot::ColourMapType::RainbowZeroBlack);
+        hgv_contours->cm.setType (mplot::ColourMapType::Duochrome);
+        hgv_contours->cm.setHueGB();
         hgv_contours->addLabel ("Contours c_i", {0.0f, 1.3f, 0.0f},
                                 mplot::TextFeatures(0.1f, mplot::colour::khaki1));
         hgv_contours->finalize();
@@ -750,7 +751,7 @@ int main (int argc, char **argv)
                     FLT idx_f = (FLT)RD.N * ctrmap[i];
                     unsigned int idx = static_cast<unsigned int>(idx_f);
                     if (idx != 0) {
-                        ctrmap_colours[i] = { FLT{0}, RD.getGammaNormalized(0,idx), RD.getGammaNormalized(1,idx) };
+                        ctrmap_colours[i] = { RD.getGammaNormalized(0,idx), RD.getGammaNormalized(1,idx), FLT{0} };
                     } else {
                         ctrmap_colours[i] = {FLT{0}, FLT{0}, FLT{0}};
                     }
@@ -761,12 +762,11 @@ int main (int argc, char **argv)
                     //DBG2 ("dirich_value = " << RD.honda);
                 }
 
-#if 0
-                // FIXME: Reinstate!
                 if (plot_contours) {
-                    c_ctr_grid->updateData (static_cast<std::vector<sm::vec<float, 3>>*>(&ctrmap_colours));
+                    //c_ctr_grid->mplot::VisualDataModel<FLT>::updateData (static_cast<std::vector<sm::vec<float, 3>>*>(&ctrmap_colours));
+                    c_ctr_grid->mplot::VisualDataModel<FLT>::updateData (&ctrmap_colours);
+                    c_ctr_grid->reinit(); // ??
                 }
-#endif
 
                 if (plot_a_contours) {
                     std::vector<FLT> actrmap = be::ShapeAnalysis<FLT>::get_contour_map (RD.hg.get(), RD.a, RD.contour_threshold);
