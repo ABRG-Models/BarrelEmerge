@@ -879,7 +879,7 @@ export namespace be
         /*!
          * Save the c, a and n variables.
          */
-        virtual void save (void)
+        virtual void save()
         {
             std::stringstream fname;
             fname << this->logpath << "/c_";
@@ -905,8 +905,10 @@ export namespace be
             }
             data.add_contained_vals ("/n", this->n);
 
+#if 0 // FIXME
             // Dirichlet regions here (as same size as n, c etc) Dirichlet vertices in dv.h5.
-            data.add_contained_vals ("/dr", this->regions);
+            data.add_contained_vals ("/dr", this->regions); // don't know why this fails
+#endif
         }
 
         void saveHG (void)

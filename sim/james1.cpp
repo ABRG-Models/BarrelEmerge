@@ -191,6 +191,7 @@ int main (int argc, char **argv)
      * Get simulation-wide parameters from JSON
      */
     const unsigned int steps = conf.get<unsigned int> ("steps", 1000UL);
+    std::cout << "Running for " << steps << " steps\n";
     if (steps == 0) {
         std::cerr << "Not much point simulating 0 steps! Exiting." << std::endl;
         return 1;
@@ -738,7 +739,7 @@ int main (int argc, char **argv)
 #ifdef COMPILE_PLOTTING
 
             if ((RD.stepCount % plotevery) == 0) {
-                //DBG2("Plot at step " << RD.stepCount);
+                std::cout << "Plot at step " << RD.stepCount << std::endl;
                 // Do a plot of the ctrs as found.
                 std::vector<FLT> ctrmap = be::ShapeAnalysis<FLT>::get_contour_map (RD.hg.get(), RD.c, RD.contour_threshold);
                 if (ctrmap_colours.size() != ctrmap.size()) { ctrmap_colours.resize(ctrmap.size()); }
@@ -787,12 +788,14 @@ int main (int argc, char **argv)
                                                                // what I used for the
                                                                // multi-coloured scheme
                         unsigned int idx = static_cast<unsigned int>(idx_f);
-                        duocolours[i] = { FLT{0}, RD.getGammaNormalized(0,idx), RD.getGammaNormalized(1,idx) };
+                        duocolours[i] = {
+                            FLT{0},
+                            RD.getGammaNormalized (0, idx),
+                            RD.getGammaNormalized (1, idx)
+                        };
                     }
-#if 0
-                    // FIXME Reinstate!
-                    dr_grid->updateData (&duocolours);
-#endif
+
+                    dr_grid->mplot::VisualDataModel<FLT>::updateData (&duocolours);
                 }
 
                 // With the new all-in-one-window OpenGL format, there's only one savePngs
@@ -816,7 +819,7 @@ int main (int argc, char **argv)
 
             // Save data every 'logevery' steps
             if ((RD.stepCount % logevery) == 0) {
-                //DBG ("Logging data at step " << RD.stepCount);
+                std::cout << "NOT Logging data at step " << RD.stepCount << std::endl;
                 RD.save();
 
                 // Fixme. Save the hex contours in their own file. Each Hex has a save() method.
@@ -826,16 +829,17 @@ int main (int argc, char **argv)
                     // We HAVE to RD.dirichlet again, in case the frequency at which we're plotting is
                     // different from the frequency at which we're loggin.
                     RD.dirichlet();
-                    RD.saveDirichletDomains();
+                    //RD.saveDirichletDomains();
                 }
             }
 
 #ifdef COMPILE_PLOTTING
-            if (RD.stepCount % 1000 == 0) {
+            if (RD.stepCount % 100 == 0) {
                 std::cout << RD.stepCount << " steps computed...\n";
             }
 #endif
             if (RD.stepCount > steps) {
+                std::cout << "RD.stepCount = " << RD.stepCount << " > steps = " << steps << " finishing\n";
                 sighandling::finished = true;
             }
         }
@@ -844,6 +848,7 @@ int main (int argc, char **argv)
         conf.set ("crashed", true);
         std::stringstream ee;
         ee << e.what();
+        std::cerr << "Crashed: " << e.what() << "\n";
         conf.set ("exception_message", ee.str());
     }
 
@@ -863,8 +868,6 @@ int main (int argc, char **argv)
     conf.set ("D", RD.get_D());
     conf.set ("k", RD.k);
     conf.set ("dt", RD.get_dt());
-#ifndef __OSX__ // Currently Config::insertGitInfo fails on Macs
-#endif
     // Store the binary name and command argument into root, too.
     if (argc > 0) { conf.set("argv0", argv[0]); }
     if (argc > 1) { conf.set("argv1", argv[1]); }
