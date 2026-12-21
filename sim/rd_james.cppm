@@ -53,7 +53,7 @@ import sm.algo.hexgrid;
 import sm.random;
 import sm.scale;
 
-// Plus these? Not morph, to become local modules
+// Dirichlet analysis provided by local modules
 import dirichlet.vertex;
 import dirichlet.domain;
 import dirichlet.shapeanalysis;
