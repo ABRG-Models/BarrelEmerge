@@ -27,7 +27,6 @@ add_executable(james_divnorm james1.cpp)
 target_compile_definitions(james_divnorm PUBLIC FLT=float COMPILE_PLOTTING DIVNORM)
 target_link_libraries(james_divnorm rd_modules)
 
-if(0)
 # Divisive normalization of a_i along with competition (linear)
 add_executable(james_dncomp james1.cpp)
 target_compile_definitions(james_dncomp PUBLIC FLT=float COMPILE_PLOTTING DNCOMP)
@@ -37,6 +36,7 @@ add_executable(james_dncompc james1.cpp)
 target_compile_definitions(james_dncompc PUBLIC FLT=float DNCOMP)
 target_link_libraries(james_dncompc rd_modules)
 
+if(0)
 # Divisive normalization of a_i along with competition of a *logistic* nature
 add_executable(james_dncomp_lg james1.cpp)
 target_compile_definitions(james_dncomp_lg PUBLIC FLT=float COMPILE_PLOTTING DNCOMP BRANCHCOMP_LOGISTIC_FN)

@@ -119,7 +119,7 @@ set(MY_RD_MODULES
   ${PROJECT_SOURCE_DIR}/sim/rd_james.cppm
   ${PROJECT_SOURCE_DIR}/sim/rd_james_comp2.cppm
   ${PROJECT_SOURCE_DIR}/sim/rd_james_divnorm.cppm  
-# ${PROJECT_SOURCE_DIR}/sim/rd_james_dncomp.cppm  
+  ${PROJECT_SOURCE_DIR}/sim/rd_james_dncomp.cppm  
 )
 list(REMOVE_DUPLICATES MY_RD_MODULES)
 add_library(rd_modules SHARED)

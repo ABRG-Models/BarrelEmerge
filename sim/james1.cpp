@@ -72,6 +72,7 @@ import be.rd_james_divnorm;
 #elif defined DNCOMP_PERGROUP
 //#include "rd_james_dncomp_pergroup.h"
 #elif defined DNCOMP
+import be.rd_james; // for GaussParams
 import be.rd_james_dncomp;
 #elif defined COMP2
 import be.rd_james_comp2;
