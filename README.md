@@ -41,7 +41,7 @@ sudo apt install clang-20 clang-tools-20 libomp-20
 With dependences installed you can build BarrelEmerge:
 
 ```bash
-# Clone, making sure to get the submodules (morphologica)
+# Clone, making sure to get the submodules (sebsjames/mathplot and friends)
 git clone --recurse-submodules https://github.com/ABRG-Models/BarrelEmerge.git
 
 # If you ALREADY did a git clone *without* --recurse-submodules, then don't panic! just do:
