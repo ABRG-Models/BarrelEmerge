@@ -52,7 +52,7 @@ git clone --recurse-submodules https://github.com/ABRG-Models/BarrelEmerge.git
 cd BarrelEmerge
 mkdir build
 pushd build
-CC=clang-20 CXX=clang++-20 cmake ..
+CC=clang-20 CXX=clang++-20 cmake .. -GNinja
 ninja
 # (no need to install, you'll run the simulations in place)
 popd
