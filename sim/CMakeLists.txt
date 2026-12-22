@@ -59,6 +59,14 @@ add_executable(honda honda.cpp)
 target_compile_definitions(honda PUBLIC FLT=float)
 target_link_libraries(honda rd_modules)
 
+# View convolution kernel
+add_executable(convKernel convKernel.cpp)
+target_link_libraries(convKernel rd_modules)
+
+# Small random number generator, used by scripts/gamma_noise.sh
+add_executable(randomgammas randomgammas.cpp)
+target_link_libraries(randomgammas rd_modules)
+
 # old programs that all linked in old style morph::Gdisplay code
 if(0)
   # Deprecated, uses old display code

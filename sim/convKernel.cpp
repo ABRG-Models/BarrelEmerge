@@ -23,21 +23,22 @@
  * Author: Seb James
  * Date: June 2020
  */
+#include <memory>
 #include <iostream>
 #include <vector>
 #include <string>
 #include <sstream>
 #include <cmath>
 
-#include <morph/Visual.h>
-#include <morph/VisualDataModel.h>
-#include <morph/HexGridVisual.h>
-#include <morph/HexGrid.h>
-#include <morph/ReadCurves.h>
-#include <morph/tools.h>
-#include <morph/Random.h>
-#include <morph/Scale.h>
-#include <morph/vec.h>
+import sm.random;
+import sm.scale;
+import sm.vec;
+import sm.hexgrid;
+import sm.algo.hexgrid;
+import mplot.visual;
+import mplot.hexgridvisual;
+import mplot.tools;
+import mplot.readcurves;
 
 int main(int argc, char** argv)
 {
@@ -56,39 +57,39 @@ int main(int argc, char** argv)
 
     int rtn = 0;
 
-    morph::Visual v(800,600,"Convolution window");
+    mplot::Visual<> v(800,600,"Convolution window");
     v.zNear = 0.001;
     v.setSceneTransZ (-9.0f);
 
     try {
-        std::string pwd = morph::Tools::getPwd();
+        std::string pwd = mplot::tools::getPwd();
         std::cout << "pwd: " << pwd << "\n";
         std::string curvepath = "./boundaries/rat_barrels/wb_110405_Dirichlet.svg";
         if (pwd.substr(pwd.length()-5) == "build") {
             curvepath = "./../boundaries/rat_barrels/wb_110405_Dirichlet.svg";
         }
-        morph::ReadCurves r(curvepath);
+        mplot::ReadCurves r(curvepath);
 
-        morph::HexGrid hg(hextohex_d, 4, 0);
-        hg.setBoundary (r.getCorticalPath());
+        sm::hexgrid<float> hg(hextohex_d, 4, 0);
+        hg.set_boundary (r.getCorticalPath());
 
         // Populate a vector of floats with data
         std::vector<float> data (hg.num(), 0.0f);
-        morph::RandUniform<float> rng;
+        sm::rand_uniform<float> rng;
         for (float& d : data) {
             d = rng.get();
         }
 
         // Create a circular HexGrid to contain the Gaussian convolution kernel
-        morph::HexGrid kernel(hextohex_d, 20.0f*sigma, 0);
-        kernel.setCircularBoundary (6.0f*sigma);
+        sm::hexgrid<float> kernel(hextohex_d, 20.0f * sigma, 0);
+        kernel.set_circular_boundary (6.0f * sigma);
         std::vector<float> kerneldata (kernel.num(), 0.0f);
         // Once-only parts of the calculation of the Gaussian.
-        float one_over_sigma_root_2_pi = 1 / sigma * 2.506628275;
+        float one_over_sigma_root_2_pi = 1.0f / sigma * 2.506628275f;
         float two_sigma_sq = 2.0f * sigma * sigma;
         // Gaussian dist. result, and a running sum of the results:
-        float gauss = 0;
-        float sum = 0;
+        float gauss = 0.0f;
+        float sum = 0.0f;
         for (auto& k : kernel.hexen) {
             // Gaussian profile based on the hex's distance from centre, which is
             // already computed in each Hex as Hex::r
@@ -102,52 +103,47 @@ int main(int argc, char** argv)
         // A vector for the result
         std::vector<float> convolved (hg.num(), 0.0f);
 
-        // Call the convolution method from HexGrid:
-        hg.convolve (kernel, kerneldata, data, convolved);
+        // Call the convolution method
+        sm::algo::hexgrid::convolve (hg, kernel, kerneldata, data, convolved);
 
         // Visualize the 3 maps
-        morph::vec<float, 3> offset = { -1.1, 0.0, 0.0 };
-        auto hgv = std::make_unique<morph::HexGridVisual<float>>(&hg, offset);
-        v.bindmodel (hgv);
+        sm::vec<float, 3> offset = { -1.1, 0.0, 0.0 };
+        auto hgv = std::make_unique<mplot::HexGridVisual<float>>(&hg, offset);
+        hgv->set_parent (v.get_id());
         hgv->setScalarData (&data);
         hgv->finalize();
         auto gridId = v.addVisualModel (hgv);
         offset[1] += hg.depth()/2.0f;
         offset[0] += (hg.width()/2.0f);
-        auto hgv_k = std::make_unique<morph::HexGridVisual<float>>(&kernel, offset);
-        v.bindmodel (hgv_k);
+        auto hgv_k = std::make_unique<mplot::HexGridVisual<float>>(&kernel, offset);
+        hgv_k->set_parent (v.get_id());
         hgv_k->setScalarData (&kerneldata);
         hgv_k->finalize();
         v.addVisualModel (hgv_k);
         offset[0] += (hg.width()/2.0f);
         offset[1] -= hg.depth()/2.0f;
-        auto hgv_c = std::make_unique<morph::HexGridVisual<float>>(&hg, offset);
-        v.bindmodel (hgv_c);
+        auto hgv_c = std::make_unique<mplot::HexGridVisual<float>>(&hg, offset);
+        hgv_c->set_parent (v.get_id());
         hgv_c->setScalarData (&convolved);
         hgv_c->finalize();
         auto gridId2 = v.addVisualModel (hgv_c);
 
         // Divide existing scale by 10:
-        float newGrad = gridId->zScale.getParams(0)/10.0;
+        float newGrad = gridId->zScale.get_params(0)/10.0;
         // Set this in a new zscale object:
-        morph::Scale<float> zscale;
-        zscale.setParams (newGrad, 0);
+        sm::scale<float> zscale;
+        zscale.set_params (newGrad, 0);
         // And set it back into the visual model:
         gridId->setZScale (zscale);
         gridId->reinit();
         gridId2->setZScale (zscale);
         gridId2->reinit();
 
-        v.render();
-
-        while (v.readyToFinish == false) {
-            glfwWaitEventsTimeout (0.018);
-            v.render();
-        }
+        v.keepOpen();
 
     } catch (const std::exception& e) {
         std::cerr << "Caught exception reading trial.svg: " << e.what() << std::endl;
-        std::cerr << "Current working directory: " << morph::Tools::getPwd() << std::endl;
+        std::cerr << "Current working directory: " << mplot::tools::getPwd() << std::endl;
         rtn = -1;
     }
 
