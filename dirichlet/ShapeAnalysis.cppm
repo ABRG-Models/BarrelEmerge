@@ -13,6 +13,7 @@ module;
 #include <map>
 #include <limits>
 #include <stdexcept>
+#include <cmath>
 
 export module dirichlet.shapeanalysis;
 
@@ -71,7 +72,7 @@ export namespace be
                     }
                 }
             }
-            F scalef = 1.0 / (maxf-minf);
+            F scalef = F{1} / (maxf - minf);
 
             // Re-normalize
             std::vector<std::vector<F> > norm_f;
@@ -91,12 +92,12 @@ export namespace be
                 for (auto h : hg->hexen) {
                     if (h.on_boundary() == false) {
                         if (norm_f[i][h.vi] >= threshold) {
-                            if ( (h.has_ne() && norm_f[i][h.ne->vi] < threshold)
-                                 || (h.has_nne() && norm_f[i][h.nne->vi] < threshold)
-                                 || (h.has_nnw() && norm_f[i][h.nnw->vi] < threshold)
-                                 || (h.has_nw() && norm_f[i][h.nw->vi] < threshold)
-                                 || (h.has_nsw() && norm_f[i][h.nsw->vi] < threshold)
-                                 || (h.has_nse() && norm_f[i][h.nse->vi] < threshold) ) {
+                            if ( (h.has_n0() && norm_f[i][h.n0->vi] < threshold)
+                                 || (h.has_n1() && norm_f[i][h.n1->vi] < threshold)
+                                 || (h.has_n2() && norm_f[i][h.n2->vi] < threshold)
+                                 || (h.has_n3() && norm_f[i][h.n3->vi] < threshold)
+                                 || (h.has_n4() && norm_f[i][h.n4->vi] < threshold)
+                                 || (h.has_n5() && norm_f[i][h.n5->vi] < threshold) ) {
                                 rtn[i].push_back (h);
                             }
                         }
@@ -333,17 +334,17 @@ export namespace be
 
             // n_ids is WRONG. Need to test for n_ids that are adjoining each vertex. This number
             // will be 1, 2 or 3.
-            if constexpr (dbg) { std::cout << h->outputRG() << ": boundaryHex:"
-                                           << h->boundaryHex() << ", n_ids.size():" << n_ids_sz << std::endl; }
+            if constexpr (dbg) { std::cout << h->output_rg() << ": boundary_hex:"
+                                           << h->boundary_hex() << ", n_ids.size():" << n_ids_sz << std::endl; }
 
             if (n_ids_sz >= 2) {
 
                 // Then there's the possibility of a vertex on this hex.
-                if constexpr (dbg) { std::cout << h->outputRG() << ": Possibility of boundary or internal vertex...\n"; }
+                if constexpr (dbg) { std::cout << h->output_rg() << ": Possibility of boundary or internal vertex...\n"; }
 
-                if (h->boundaryHex() == true) { // 1. Test for boundary vertices. n_ids size >= 2.
+                if (h->boundary_hex() == true) { // 1. Test for boundary vertices. n_ids size >= 2.
 
-                    if constexpr (dbg) { std::cout << h->outputRG() << ": Possibility of boundary vertex...\n"; }
+                    if constexpr (dbg) { std::cout << h->output_rg() << ": Possibility of boundary vertex...\n"; }
 
                     // Here, I need to set a vertex where two hexes join and we're on the
                     // boundary. This provides information to set the angles to discover the best
@@ -363,11 +364,11 @@ export namespace be
                                 if constexpr (dbg) { std::cout << "vtx bh 1\n"; }
                                 DirichVtx<F> a(
                                     h->get_vertex_coord(ni),
-                                    hg->getd(),
+                                    hg->get_d(),
                                     f[h->vi],
                                     sm::vec<F, 2>({F{-1}, f[h->get_neighbour(ni)->vi]}),
                                     h);
-                                a.on_boundary = true;
+                                a.onBoundary = true;
                                 vertices.push_back (a);
 
                             } else {
@@ -377,24 +378,24 @@ export namespace be
                                     if constexpr (dbg) { std::cout << "vtx bh 2\n"; }
                                     DirichVtx<F> a (
                                         h->get_vertex_coord(nii),
-                                        hg->getd(),
+                                        hg->get_d(),
                                         f[h->vi],
                                         sm::vec<F, 2>({f[h->get_neighbour(ni)->vi], F{-1}}),
                                         h);
-                                    a.on_boundary = true;
+                                    a.onBoundary = true;
                                     vertices.push_back (a);
                                 }
                             }
                         }
                     }
-                } // end boundaryHex specific extra test.
+                } // end boundary_hex specific extra test.
 
                 // 2. Test for internal vertices with >2 (i.e. 3) different types in self &
                 // neighbouring hexes, so now work out which of the Hex's vertices is the vertex of
-                // the domain. Note that an internal vertex CAN appear on a boundaryHex as long as
+                // the domain. Note that an internal vertex CAN appear on a boundary_hex as long as
                 // n_ids is >= 3.
                 if (n_ids_sz >= 3) {
-                    if constexpr (dbg) { std::cout << h->outputRG() << ": Possibility of internal vertex...\n"; }
+                    if constexpr (dbg) { std::cout << h->output_rg() << ": Possibility of internal vertex...\n"; }
                     for (int ni = 0; ni < 6; ++ni) { // ni==0 is neighbour east. 1 is neighbour NE, etc.
 
                         // If there's a neighbour in direction ni and that neighbour has different ID:
@@ -414,7 +415,7 @@ export namespace be
                                 vertices.push_back (
                                     DirichVtx<F>(
                                         h->get_vertex_coord(ni),
-                                        hg->getd(),
+                                        hg->get_d(),
                                         f[h->vi],
                                         sm::vec<F, 2>({f[h->get_neighbour(nii)->vi], f[h->get_neighbour(ni)->vi]}),
                                         h)
@@ -448,7 +449,7 @@ export namespace be
                      F& next_neighb_dom)
         {
 
-            //WALK ("** Called to walk from " << v.v << " or " << v.hi->outputRG() << ". edgedoms: "<< edgedoms);
+            //WALK ("** Called to walk from " << v.v << " or " << v.hi->output_rg() << ". edgedoms: "<< edgedoms);
 
             // Really, we only have coordinates to return.
             sm::vec<F, 2> next_one = { std::numeric_limits<F>::max(), std::numeric_limits<F>::max() };
@@ -485,7 +486,7 @@ export namespace be
             // hacky, but I do have to find out which hex to start from when walking along the edge
             // and so some sort of code like this has to go somewhere.
             if (f[hexit_first->vi] == edgedoms[0]) {
-                //WLK2 ("Hex AT " << hexit_first->outputRG() << " has f=" << f[hexit_first->vi]);
+                //WLK2 ("Hex AT " << hexit_first->output_rg() << " has f=" << f[hexit_first->vi]);
                 // Then I need to find out which of the other hexes should swap to hexit_first.
                 for (i = 0; i<6; ++i) {
                     if (hexit_first->has_neighbour(i)) {
@@ -493,10 +494,10 @@ export namespace be
                         // from v.v. Only two will fulfil this criterion.
                         F x_ = hexit_first->get_neighbour(i)->x - v_init[0];
                         F y_ = hexit_first->get_neighbour(i)->y - v_init[1];
-                        F distance = sqrt (x_*x_ + y_*y_);
+                        F distance = std::sqrt (x_*x_ + y_*y_);
                         if constexpr (dbg) { std::cout << "vertex to hex-centre distance: " << distance << std::endl; }
-                        if constexpr (dbg) { std::cout << "hexgrid long radius distance: " << hexit_first->getLR() << std::endl; }
-                        bool correct_distance = distance-hexit_first->getLR() < 0.001 ? true : false;
+                        if constexpr (dbg) { std::cout << "hexgrid long radius distance: " << hexit_first->get_lr() << std::endl; }
+                        bool correct_distance = distance-hexit_first->get_lr() < 0.001 ? true : false;
                         if (correct_distance) {
                             if (f[hexit_first->get_neighbour(i)->vi] != edgedoms[1]
                                 && f[hexit_first->get_neighbour(i)->vi] != edgedoms[0]) {
@@ -542,13 +543,13 @@ export namespace be
                         // Then the neighbours are either side of vertex direction i.
                         //WLK2 ("initial *vertex* in direction " << i << "/"
                         //      << Hex::vertex_name(i) << " wrt current hexit_first: "
-                        //      << hexit_first->outputRG());
+                        //      << hexit_first->output_rg());
 
                         if (hexit_first->has_neighbour ((i+1)%6)) {
-                            //WLK2 ("Hex adjoining " << hexit_first->outputRG()
+                            //WLK2 ("Hex adjoining " << hexit_first->output_rg()
                             //      << " to " << Hex::neighbour_pos((i+1)%6)
                             //      << " has f=" << f[hexit_first->get_neighbour ((i+1)%6)->vi] << ", "
-                            //      << hexit_first->get_neighbour ((i+1)%6)->outputRG());
+                            //      << hexit_first->get_neighbour ((i+1)%6)->output_rg());
 
                             // The next hex to be pointed to by hexit is the one with
                             // f==edgedoms[0]
@@ -558,7 +559,7 @@ export namespace be
                                 hexit_first_dirn = (i+1)%6;
                                 //WLK2 ("Good, hex in direction "
                                 //      << Hex::neighbour_pos(hexit_first_dirn) << ", which is "
-                                //      << hexit->outputRG()
+                                //      << hexit->output_rg()
                                 //      << ", has ID = edgedoms[0] = " << edgedoms[0]);
                                 break;
                             }
@@ -569,10 +570,10 @@ export namespace be
                         } // else No neighbour in direction " << ((i+1)%6) << " of a vertex hex.
 
                         if (hexit_first->has_neighbour ((i>0)?(i-1):5)) {
-                            //WLK2 ("Hex adjoining " << hexit_first->outputRG()
+                            //WLK2 ("Hex adjoining " << hexit_first->output_rg()
                             //      << " to " << Hex::neighbour_pos((i>0)?(i-1):5)
                             //      << " has f=" << f[hexit_first->get_neighbour ((i>0)?(i-1):5)->vi]
-                            //      << ", " << hexit_first->get_neighbour ((i>0)?(i-1):5)->outputRG());
+                            //      << ", " << hexit_first->get_neighbour ((i>0)?(i-1):5)->output_rg());
 
                             // The next hex to be pointed to by hexit is the one with
                             // f==edgedoms[0]
@@ -582,7 +583,7 @@ export namespace be
                                 hexit_first_dirn = i>0?i-1:5;
                                 //WLK2 ("Good, hex in direction "
                                 //      << Hex::neighbour_pos(hexit_first_dirn) << ", which is "
-                                //      << hexit->outputRG()
+                                //      << hexit->output_rg()
                                 //      << ", has ID = edgedoms[0] = " << edgedoms[0]
                                 //      << " (edgedoms[1]=" << edgedoms[1] << ")");
                                 break;
@@ -597,7 +598,7 @@ export namespace be
                             hexit_first_dirn = (i>0)?(i-1):5;
                             //WLK2 ("Okay, hex in direction "
                             //      << Hex::neighbour_pos(hexit_first_dirn) << ", which is "
-                            //      << hexit->outputRG()
+                            //      << hexit->output_rg()
                             //      << ", has neither ID. Only 2 vertices in the edge.");
                             break;
                         }
@@ -627,14 +628,14 @@ export namespace be
                     // hexit->get_neighbour(j) and hexit.
                     hexit_neighb = hexit_first->get_neighbour(j);
                     //WLK2 ("hexit_neighb in j+1 dirn, which should be over the edge has f="
-                    //      << f[hexit_neighb->vi] << ", " << hexit_neighb->outputRG()
+                    //      << f[hexit_neighb->vi] << ", " << hexit_neighb->output_rg()
                     //      << ". Comparing with edgedoms[1]=" << edgedoms[1]);
                     // Ok, there IS a neighbour in this direction.
 
                     // Distance to vertex
-                    float d_to_v = hexit_neighb->distanceFrom (v_init);
+                    float d_to_v = hexit_neighb->distance_from (v_init);
                     // Is distance to vertex nearly equal to one long hex radius?
-                    bool oneLR = abs(d_to_v - hexit_neighb->getLR()) < (hexit_neighb->d/100);
+                    bool oneLR = std::abs (d_to_v - hexit_neighb->get_lr()) < (hexit_neighb->d/100);
 
                     if (f[hexit_neighb->vi] == edgedoms[1] && oneLR) {
                         //WLK2 ("1 hexit_neighb found in 'j+1' dirn based on identity.");
@@ -647,10 +648,10 @@ export namespace be
                     if (hexit_first->has_neighbour (j)) {
                         hexit_neighb = hexit_first->get_neighbour(j);
                         //WLK2 ("hexit_neighb in j-1 dirn, which should be over the edge has f="
-                        //      << f[hexit_neighb->vi] << ", " << hexit_neighb->outputRG());
+                        //      << f[hexit_neighb->vi] << ", " << hexit_neighb->output_rg());
                         // Is distance to vertex nearly equal to one long hex radius?
-                        float d_to_v = hexit_neighb->distanceFrom (v_init);
-                        bool oneLR = abs(d_to_v - hexit_neighb->getLR()) < (hexit_neighb->d/100);
+                        float d_to_v = hexit_neighb->distance_from (v_init);
+                        bool oneLR = std::abs (d_to_v - hexit_neighb->get_lr()) < (hexit_neighb->d/100);
                         if (f[hexit_neighb->vi] == edgedoms[1] && oneLR) {
                             //WLK2 ("2 hexit_neighb found in 'j-1' dirn based on identity.");
                             found_second = true;
@@ -664,9 +665,9 @@ export namespace be
                     return v_init;
                 }
 
-                //WALK ("hexit_first: "<< hexit_first->outputRG()
-                //      << ", hexit: " << hexit->outputRG()
-                //      << ", hexit_neighb: " << hexit_neighb->outputRG());
+                //WALK ("hexit_first: "<< hexit_first->output_rg()
+                //      << ", hexit: " << hexit->output_rg()
+                //      << ", hexit_neighb: " << hexit_neighb->output_rg());
 
                 /*
                  * D Determine rotations around the iterator hexit to make.
@@ -748,7 +749,7 @@ export namespace be
                         // If we have a neighbour, then check if it's on the other side of the edge.
                         hexit_next = hexit->get_neighbour (j);
 
-                        if constexpr (dbg) { std::cout << "hexit_next, " << hexit_next->outputRG()
+                        if constexpr (dbg) { std::cout << "hexit_next, " << hexit_next->output_rg()
                                                        << ", which should be over the edge has f=" << f[hexit_next->vi] << std::endl; }
                         if (f[hexit_next->vi] == edgedoms[1]) {
                             // hexit_next has identity edgedoms[1], so add vertex j
@@ -770,11 +771,11 @@ export namespace be
 
                                 // This is the time to cycle around the hexes
                                 //WALK ("Step to next hex");
-                                //WLK2 ("Set hexit_first to " << hexit->outputRG());
+                                //WLK2 ("Set hexit_first to " << hexit->output_rg());
                                 hexit_first = hexit;
-                                //WLK2 ("Set hexit to " << hexit_next->outputRG());
+                                //WLK2 ("Set hexit to " << hexit_next->output_rg());
                                 hexit = hexit_next;
-                                //WLK2 ("Set hexit_neighb to hexit_last: " << hexit_last->outputRG());
+                                //WLK2 ("Set hexit_neighb to hexit_last: " << hexit_last->output_rg());
                                 // hexit_last is the last neighbour with identity edgedoms[1]
                                 hexit_neighb = hexit_last;
                                 //WLK2 ("break out of loop as hexits updated.");
@@ -935,7 +936,7 @@ export namespace be
             // Now move on to the next vertex in the domain, re-calling process_domain
             // recursively, or exiting if we got to the start of the domain perimeter. We
             // shouldn't get anywhere close to the recursion limit in this system.
-            if (dv->on_boundary == false) {
+            if (dv->onBoundary == false) {
                 if constexpr (dbg) { std::cout << "Recursively call process_domain...\n"; }
                 return process_domain (hg, f, dv, vertices, domain, first_vtx);
             }
@@ -975,7 +976,7 @@ export namespace be
             while (dv != vertices.end() /* && domcount++ < 3 */) {
                 DirichDom<F> one_domain;
                 DirichVtx<F> first_vtx;
-                if (dv->hi->boundaryHex() == true) {
+                if (dv->hi->boundary_hex() == true) {
                     if constexpr (dbg) { std::cout << "Don't process hexes on the boundary\n"; }
                     dv->closed = true;
                     dv++;
@@ -1020,7 +1021,8 @@ export namespace be
         }
 
         static F
-        dirichlet_analyse (std::list<DirichDom<F>>& doms, std::vector<sm::vec<F, 2>>& d_centres,
+        dirichlet_analyse (std::list<DirichDom<F>>& doms,
+                           std::vector<sm::vec<F, 2>>& d_centres,
                            std::map<F, F>& delta_js)
         {
             F sum_delta_j = 0.0;

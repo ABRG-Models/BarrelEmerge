@@ -66,17 +66,20 @@ namespace sighandling
 #include <chrono>
 #include <iomanip>
 
-//! Include the relevant reaction diffusion class
+// Always use this module to get access to be::GaussParams.
+// be.rdjames provides 2D Karbowski model with no additional
+// competition/features
+import be.rd_james;
+
+//! Include any other relevant reaction diffusion class
 #if defined DIVNORM
-//#include "rd_james_divnorm.h"
+import be.rd_james_divnorm;
 #elif defined DNCOMP_PERGROUP
-//#include "rd_james_dncomp_pergroup.h"
+import be.rd_james_dncomp_pergroup;
 #elif defined DNCOMP
-//#include "rd_james_dncomp.h"
+import be.rd_james_dncomp;
 #elif defined COMP2
 import be.rd_james_comp2;
-#else
-import be.rd_james; // 2D Karbowski, no additional competition/features
 #endif
 
 import dirichlet.shapeanalysis;
@@ -557,15 +560,17 @@ int main (int argc, char **argv)
     // The second is the colour scaling.
     sm::scale<FLT> ctr_cscale; ctr_cscale.set_params (1.0f, 0.0f);
     std::vector<FLT> zeromap (RD.nhex, static_cast<FLT>(0.0));
+    std::vector<sm::vec<FLT>> zeromapV (RD.nhex, sm::vec<FLT>{});
     if (plot_contours) {
         spatOff = { xzero, 0.0, 0.0 };
         // special scaling for contours. flat in Z, but still colourful
         auto hgv_contours = std::make_unique<mplot::HexGridVisual<FLT>>(RD.hg.get(), spatOff);
         hgv_contours->set_parent (plt.get_id());
-        hgv_contours->setScalarData (&zeromap);
+        hgv_contours->setVectorData (&zeromapV);
         hgv_contours->zScale = null_zscale;
         hgv_contours->colourScale = ctr_cscale;
-        hgv_contours->cm.setType (mplot::ColourMapType::RainbowZeroBlack);
+        hgv_contours->cm.setType (mplot::ColourMapType::Duochrome);
+        hgv_contours->cm.setHueGB();
         hgv_contours->addLabel ("Contours c_i", {0.0f, 1.3f, 0.0f},
                                 mplot::TextFeatures(0.1f, mplot::colour::khaki1));
         hgv_contours->finalize();
@@ -591,10 +596,11 @@ int main (int argc, char **argv)
         spatOff = { xzero, 0.0, 0.0 };
         auto hgv_dr = std::make_unique<mplot::HexGridVisual<FLT>> (RD.hg.get(), spatOff);
         hgv_dr->set_parent (plt.get_id());
-        hgv_dr->setScalarData (&zeromap);
+        hgv_dr->setVectorData (&zeromapV);
         hgv_dr->zScale = null_zscale;
         hgv_dr->colourScale = ctr_cscale;
-        hgv_dr->cm.setType (mplot::ColourMapType::Rainbow);
+        hgv_dr->cm.setType (mplot::ColourMapType::Duochrome);
+        hgv_dr->cm.setHueGB();
         hgv_dr->addLabel ("argmax(c_i)", {0.0f, 1.3f, 0.0f},
                           mplot::TextFeatures (0.1f, mplot::colour::khaki1));
         hgv_dr->finalize();
@@ -738,7 +744,6 @@ int main (int argc, char **argv)
 #ifdef COMPILE_PLOTTING
 
             if ((RD.stepCount % plotevery) == 0) {
-                //DBG2("Plot at step " << RD.stepCount);
                 // Do a plot of the ctrs as found.
                 std::vector<FLT> ctrmap = be::ShapeAnalysis<FLT>::get_contour_map (RD.hg.get(), RD.c, RD.contour_threshold);
                 if (ctrmap_colours.size() != ctrmap.size()) { ctrmap_colours.resize(ctrmap.size()); }
@@ -747,7 +752,7 @@ int main (int argc, char **argv)
                     FLT idx_f = (FLT)RD.N * ctrmap[i];
                     unsigned int idx = static_cast<unsigned int>(idx_f);
                     if (idx != 0) {
-                        ctrmap_colours[i] = { FLT{0}, RD.getGammaNormalized(0,idx), RD.getGammaNormalized(1,idx) };
+                        ctrmap_colours[i] = { RD.getGammaNormalized(0,idx), RD.getGammaNormalized(1,idx), FLT{0} };
                     } else {
                         ctrmap_colours[i] = {FLT{0}, FLT{0}, FLT{0}};
                     }
@@ -758,10 +763,10 @@ int main (int argc, char **argv)
                     //DBG2 ("dirich_value = " << RD.honda);
                 }
 
-#if 0
-                // FIXME: Reinstate!
-                if (plot_contours) { c_ctr_grid->updateData (static_cast< std::vector<sm::vec<float, 3>>* >(&ctrmap_colours)); }
-#endif
+                if (plot_contours) {
+                    c_ctr_grid->mplot::VisualDataModel<FLT>::updateData (&ctrmap_colours);
+                    c_ctr_grid->reinit();
+                }
 
                 if (plot_a_contours) {
                     std::vector<FLT> actrmap = be::ShapeAnalysis<FLT>::get_contour_map (RD.hg.get(), RD.a, RD.contour_threshold);
@@ -787,12 +792,11 @@ int main (int argc, char **argv)
                                                                // what I used for the
                                                                // multi-coloured scheme
                         unsigned int idx = static_cast<unsigned int>(idx_f);
-                        duocolours[i] = { FLT{0}, RD.getGammaNormalized(0,idx), RD.getGammaNormalized(1,idx) };
+                        duocolours[i] = { RD.getGammaNormalized (0, idx), RD.getGammaNormalized (1, idx), FLT{0} };
                     }
-#if 0
-                    // FIXME Reinstate!
-                    dr_grid->updateData (&duocolours);
-#endif
+
+                    dr_grid->mplot::VisualDataModel<FLT>::updateData (&duocolours);
+                    dr_grid->reinit();
                 }
 
                 // With the new all-in-one-window OpenGL format, there's only one savePngs
@@ -816,7 +820,6 @@ int main (int argc, char **argv)
 
             // Save data every 'logevery' steps
             if ((RD.stepCount % logevery) == 0) {
-                //DBG ("Logging data at step " << RD.stepCount);
                 RD.save();
 
                 // Fixme. Save the hex contours in their own file. Each Hex has a save() method.
@@ -831,7 +834,7 @@ int main (int argc, char **argv)
             }
 
 #ifdef COMPILE_PLOTTING
-            if (RD.stepCount % 1000 == 0) {
+            if (RD.stepCount % 100 == 0) {
                 std::cout << RD.stepCount << " steps computed...\n";
             }
 #endif
@@ -844,6 +847,7 @@ int main (int argc, char **argv)
         conf.set ("crashed", true);
         std::stringstream ee;
         ee << e.what();
+        std::cerr << "Crashed: " << e.what() << "\n";
         conf.set ("exception_message", ee.str());
     }
 
@@ -863,8 +867,6 @@ int main (int argc, char **argv)
     conf.set ("D", RD.get_D());
     conf.set ("k", RD.k);
     conf.set ("dt", RD.get_dt());
-#ifndef __OSX__ // Currently Config::insertGitInfo fails on Macs
-#endif
     // Store the binary name and command argument into root, too.
     if (argc > 0) { conf.set("argv0", argv[0]); }
     if (argc > 1) { conf.set("argv1", argv[1]); }
@@ -925,7 +927,7 @@ int main (int argc, char **argv)
 
 #ifdef COMPILE_PLOTTING
     if (sighandling::user_interrupt == false) {
-        std::cout << "Press x in graphics window to exit.\n";
+        std::cout << "Press Ctrl-q in graphics window to exit.\n";
         plt.keepOpen();
     }
 #endif

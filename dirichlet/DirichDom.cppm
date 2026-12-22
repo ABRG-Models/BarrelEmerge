@@ -15,6 +15,7 @@ module;
 #include <set>
 #include <sstream>
 #include <iostream>
+#include <cmath>
 
 export module dirichlet.domain;
 
@@ -96,7 +97,7 @@ export namespace be
             }
 
             F d2mean = d2sum / dcount;
-            this->edge_deviation = sqrt (d2mean);
+            this->edge_deviation = std::sqrt (d2mean);
             if constexpr (dbg) { std::cout << "Edge deviation is " << this->edge_deviation; }
         }
 
@@ -172,7 +173,7 @@ export namespace be
             // boundary of this domain, using the f ID to guide us...
             if constexpr (dbg) { std::cout << "while loop to find boundary...\n"; }
             bool gotnext = false;
-            while (bhi->getUserFlag(1) == false && bhi != hg->hexen.end()) {
+            while (bhi->get_user_flag(1) == false && bhi != hg->hexen.end()) {
                 if constexpr (dbg) { std::cout << "gotnext set to false, now do stuff\n"; }
                 gotnext = false;
                 for (unsigned int i = 0; i<6; ++i) {
@@ -191,7 +192,7 @@ export namespace be
                                 }
                             }
                             if constexpr (dbg) { std::cout << "number of IDs next to this neighbour is " << neighbid.size(); }
-                            if (neighbid.size() > 1 && nhi != bhi_prev && nhi->getUserFlag(1) == false) {
+                            if (neighbid.size() > 1 && nhi != bhi_prev && nhi->get_user_flag(1) == false) {
                                 if constexpr (dbg) { std::cout << "Setting flags on bhi " << bhi->outputRG(); }
                                 // FLAG_1 Marks the hex as being 'just inside' the domain boundary
                                 // FLAG_0 Marks the hex as being inside the domain boundary
@@ -224,7 +225,7 @@ export namespace be
                 for (unsigned int i = 0; i<6; ++i) {
                     if (hi->has_neighbour(i)) {
                         nhi = hi->get_neighbour(i);
-                        if (f[nhi->vi] == this->f && nhi->getUserFlag(0) == false) {
+                        if (f[nhi->vi] == this->f && nhi->get_user_flag(0) == false) {
                             // Simply set neighbouring hexes that have the correct ID as being in the domain.
                             nhi->set_user_flag (0);
                         }
@@ -242,9 +243,9 @@ export namespace be
                 for (unsigned short i = 0; i < 6; ++i) {
                     if (hi->has_neighbour(i)
                         && f[hi->get_neighbour(i)->vi] == this->f
-                        && hi->get_neighbour(i)->getUserFlag(1) == false) {
+                        && hi->get_neighbour(i)->get_user_flag(1) == false) {
                         innerhex = hi->get_neighbour(i);
-                        innerhex->setUserFlag(0);
+                        innerhex->set_user_flag(0);
                         firsti = i;
                         break;
                     }
@@ -258,9 +259,9 @@ export namespace be
                 // mark in a straight line in direction firsti
                 while (innerhex->has_neighbour(firsti)
                        && f[innerhex->get_neighbour(firsti)->vi] == this->f
-                       && innerhex->get_neighbour(firsti)->getUserFlag(1) == false) {
+                       && innerhex->get_neighbour(firsti)->get_user_flag(1) == false) {
                     innerhex = innerhex->get_neighbour(firsti);
-                    innerhex->setUserFlag(0);
+                    innerhex->set_user_flag(0);
                 }
 
                 // First count upwards until we hit a boundary hex
@@ -268,15 +269,15 @@ export namespace be
                 while (hi->has_neighbour (diri)
                        && diri != firsti
                        && f[hi->get_neighbour(diri)->vi] == this->f
-                       && hi->get_neighbour(diri)->getUserFlag(1) == false) {
+                       && hi->get_neighbour(diri)->get_user_flag(1) == false) {
                     innerhex = hi->get_neighbour (diri);
-                    innerhex->setUserFlag(0);
+                    innerhex->set_user_flag(0);
                     // mark in dirn diri
                     while (innerhex->has_neighbour(diri)
                            && f[innerhex->get_neighbour(diri)->vi] == this->f
-                           && innerhex->get_neighbour(diri)->getUserFlag(1) == false) {
+                           && innerhex->get_neighbour(diri)->get_user_flag(1) == false) {
                         innerhex = innerhex->get_neighbour(diri);
-                        innerhex->setUserFlag(0);
+                        innerhex->set_user_flag(0);
                     }
                     diri = (diri + 1) % 6;
                 }
@@ -285,15 +286,15 @@ export namespace be
                 while (hi->has_neighbour (diri)
                        && diri != firsti
                        && f[hi->get_neighbour(diri)->vi] == this->f
-                       && hi->get_neighbour(diri)->getUserFlag(1) == false) {
+                       && hi->get_neighbour(diri)->get_user_flag(1) == false) {
                     innerhex = hi->get_neighbour (diri);
-                    innerhex->setUserFlag(0);
+                    innerhex->set_user_flag(0);
                     // mark the hexes...
                     while (innerhex->has_neighbour(diri)
                            && f[innerhex->get_neighbour(diri)->vi] == this->f
-                           && innerhex->get_neighbour(diri)->getUserFlag(1) == false) {
+                           && innerhex->get_neighbour(diri)->get_user_flag(1) == false) {
                         innerhex = innerhex->get_neighbour(diri);
-                        innerhex->setUserFlag(0);
+                        innerhex->set_user_flag(0);
                     }
                     diri = diri>0 ? diri-1 : 5;
                 }
@@ -304,11 +305,11 @@ export namespace be
             // Now count the area up, resetting the flags as we go
             unsigned int hcount = 0;
             for (sm::hex<F>& h : hg->hexen) {
-                hcount += (h.getUserFlag(0) == true) ? 1 : 0;
-                h.resetUserFlags();
+                hcount += (h.get_user_flag(0) == true) ? 1 : 0;
+                h.reset_user_flags();
             }
             if constexpr (dbg) { std::cout << "hcount = " << hcount; }
-            this->area = hg->getHexArea() * hcount;
+            this->area = hg->get_hex_area() * hcount;
             if constexpr (dbg) { std::cout << "Area = " << this->area; }
         }
 
@@ -330,6 +331,8 @@ export namespace be
         /*!
          * Take a set of Dirichlet vertices defining exactly one Dirichlet domain and compute a
          * metric for the Dirichlet-ness of the vertices after Honda1983.
+         *
+         * @P is a return value giving the centre of the domain (P from the Honda nomenclature)
          */
         F dirichlet_analyse_single_domain (sm::vec<F, 2>& P)
         {

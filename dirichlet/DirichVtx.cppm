@@ -12,6 +12,8 @@ module;
 #include <limits>
 #include <list>
 #include <string>
+#include <vector>
+#include <algorithm>
 
 export module dirichlet.vertex;
 
@@ -323,9 +325,13 @@ export namespace be
             data.add_val (p.c_str(), this->onBoundary);
             // Finally,
             p = pathroot + "/pathto_neighbour";
-            data.add_contained_vals (p.c_str(), this->pathto_neighbour);
+            std::vector<sm::vec<F, 2>> pathto (this->pathto_neighbour.size());
+            std::copy (this->pathto_neighbour.begin(), this->pathto_neighbour.end(), pathto.begin());
+            data.add_contained_vals (p.c_str(), pathto);
             p = pathroot + "/pathto_next";
-            data.add_contained_vals (p.c_str(), this->pathto_next);
+            pathto.resize (this->pathto_next.size());
+            std::copy (this->pathto_next.begin(), this->pathto_next.end(), pathto.begin());
+            data.add_contained_vals (p.c_str(), pathto);
         }
     };
 
