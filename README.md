@@ -18,22 +18,24 @@ Karbowski-Ermentrout-like axon branching population model.
 For instructions on reproducing the results of the paper, see the
 README.md file in the scripts subdirectory.
 
-Before you do that, you'll need to build this simulation code, which
-is compiled using our library of research software, morphologica.
+Before you do that, you'll need to build this simulation code.
 
-morphologica is pulled in as a git submodule, but you'll still need to
-install the dependencies for the morphologica code, which are: OpenCV,
-Armadillo, OpenGL, HDF5, LAPACK and glfw.  Refer to the instructions
-in the morphologica README.install files, covering installation of
+The maths and math plotting libraries are pulled in as git submodules. Dependencies that you'll need to install are OpenGL, glfw and libhdf5.  Refer to the instructions
+in the mathplot README files, covering installation of
 dependences on Mac or Linux. On a Debian based Linux, this should
 work:
 
 ```bash
 sudo apt install build-essential cmake git \
                  freeglut3-dev libglu1-mesa-dev libxmu-dev libxi-dev \
-                 libglfw3-dev libfreetype-dev
+                 libglfw3-dev libfreetype-dev libhdf5-dev
+```
 
-sudo apt install libarmadillo-dev libhdf5-dev libopencv-dev
+You'll need a very recent compiler that is able to compile C++ modules. clang-20 is a good choice.
+To ensure your compiler is able to compile OpenMP pragmas, install libomp along with clang:
+
+```bash
+sudo apt install clang-20 clang-tools-20 libomp-20
 ```
 
 With dependences installed you can build BarrelEmerge:
@@ -50,25 +52,18 @@ git clone --recurse-submodules https://github.com/ABRG-Models/BarrelEmerge.git
 cd BarrelEmerge
 mkdir build
 pushd build
-cmake ..
-make -j4 # or however many cores you have
+CC=clang-20 CXX=clang++-20 cmake .. -GNinja
+ninja
 # (no need to install, you'll run the simulations in place)
 popd
 ```
-
-**Note:** You'll ideally have an OpenMP-capable compiler. You'll
-probably need libomp as well, because even though my code doesn't use
-the runtime part of OpenMP, Armadillo does. You get OpenMP/libomp for free with gcc on a modern Linux
-computer; on a Mac, you will have to install libomp from source
-(follow instructions at https://openmp.llvm.org/ finishing up with a
-final `make install`).
 
 Now you can read how to reproduce the experiments. To reproduce all of
 the results, see ./scripts/README.md. To graph the resulting data, see
 ./analysis/README.md.
 
-To reproduce, and simultaneously view, the main result, as presented
-in Fig. 1C, you can run one simulation:
+To reproduce and simultaneously view the main result (presented
+in Fig. 1C) you can run one simulation:
 
 ```bash
 ./build/sim/james_comp2 ./configs/rat/41N2M_thalguide_Fig1.json
@@ -84,4 +79,4 @@ If you have any trouble, please post an issue on github at
 https://github.com/ABRG-Models/BarrelEmerge/issues and I will do my
 best to help.
 
-Seb James, September 2020.
+Seb James, September 2020. (Bitrot-fighting code update December 2026)

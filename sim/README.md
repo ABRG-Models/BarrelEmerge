@@ -11,12 +11,12 @@ different compiler flags to create several binaries, including:
 * james_comp2 - The main model discussed in the paper. Adds competition.
 * james_comp2c - Like james_comp2, but with no graphics; computation only.
 
-### rd_james.h
+### rd_james.cppm
 
 Contains the base class for the simulation. This implements the
 Karbowski-Ermentrout system in 2D.
 
-### rd_james_comp2.h
+### rd_james_comp2.cppm
 
 Extends RD_James with competition.
 
@@ -24,7 +24,3 @@ Extends RD_James with competition.
 
 Compiles a program which shows the covolution-with-a-Gaussian used to
 add noise to guidance fields for Fig 3.
-
-### randomgammas.cpp
-
-A utility program to generate good random numbers. Used by some of the scripts.

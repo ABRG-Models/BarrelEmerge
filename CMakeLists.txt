@@ -1,106 +1,142 @@
-# 3.1 minimum version for set(CMAKE_CXX_STANDARD 1z)
-cmake_minimum_required(VERSION 3.1...4.2)
-project(BarrelEmerge)
+#
+# This is an example CMakeLists.txt file to compile a program against mathplot
+#
+# Mathplot provides all its functionality as modules. What you do is
+# compile these modules - the mathplot core - into a library. You then
+# compile your own program, importing the mathplot features you need
+# and linking to this library.
+#
+cmake_minimum_required(VERSION 3.28.5 FATAL_ERROR)
 
-message(STATUS "Install prefix: ${CMAKE_INSTALL_PREFIX}")
-message(STATUS "  (This can be changed with `cmake -DCMAKE_INSTALL_PREFIX=/some/place`")
+# Give your project a name. Specify language CXX (for maths, mathplot and your code) and also C (for glad)
+project(barrelemerge LANGUAGES CXX C)
 
-# From CMAKE_SYSTEM work out which of __OSX__, __GLN__, __NIX__ or
-# __WIN__ are required
-message(STATUS "Operating system: " ${CMAKE_SYSTEM})
-if(CMAKE_SYSTEM MATCHES Linux.*)
-  set(MORPH_HOST_DEFINITION "-D__GLN__")
-elseif(CMAKE_SYSTEM MATCHES BSD.*)
-  set(MORPH_HOST_DEFINITION "-D__NIX__")
-elseif(APPLE)
-  set(MORPH_HOST_DEFINITION "-D__OSX__")
-elseif(CMAKE_SYSTEM MATCHES Win.*)
-  set(MORPH_HOST_DEFINITION "-D__WIN__")
-else()
-  message(ERROR "Operating system not supported: " ${CMAKE_SYSTEM})
-endif()
+# mathplot uses c++-20 language features
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-set(CMAKE_CXX_STANDARD 17)
+#
+# Find the libraries which will be needed by mathplot
+#
 
-# Find OpenMP first, so that we have OpenMP_CXX_FLAGS
+set(OpenGL_GL_PREFERENCE "GLVND") # Following `cmake --help-policy CMP0072`
+find_package(OpenGL REQUIRED)
+find_package(glfw3 3.3 REQUIRED)
+find_package(Freetype REQUIRED)
 find_package(OpenMP)
 
-# Set up compiler flags
-if (APPLE)
-  set(CMAKE_CXX_FLAGS "${MORPH_HOST_DEFINITION} -Wall -g -O3")
-else()
-  # To use Intel compiler, call cmake as: cmake -DCMAKE_CXX_COMPILER=icpc ..
-  if (CMAKE_CXX_COMPILER_ID MATCHES Intel)
-    set(CMAKE_CXX_FLAGS "${MORPH_HOST_DEFINITION} -Wall -g -std=c++17 -xHOST -O3 -D__ICC__")
-  else() # GCC or Clang
-    set(CMAKE_CXX_FLAGS "${MORPH_HOST_DEFINITION} -Wall -g -Wfatal-errors -Wno-unused-result -Wno-unknown-pragmas -march=native -O3")
-  endif()
-endif()
+#
+# Define locations of our three submodules, located in extern/
+#
 
-# Tell clang to be quiet about brace initialisers
-if(CMAKE_CXX_COMPILER_ID MATCHES Clang)
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-missing-braces")
-endif()
+set(MPLOT_SOURCE_DIR "${PROJECT_SOURCE_DIR}/extern/mathplot" CACHE PATH "The path to sebsjames/mathplot")
+set(MATHS_SOURCE_DIR "${PROJECT_SOURCE_DIR}/extern/maths" CACHE PATH "The path to sebsjames/maths")
+set(JSON_SOURCE_DIR "${PROJECT_SOURCE_DIR}/extern/json" CACHE PATH "The path to nlohmann/json")
+set(MATHS_CONFIG_SOURCE_DIR "${PROJECT_SOURCE_DIR}/extern/maths_config" CACHE PATH "The path to sebsjames/maths_config")
+set(MATHS_HDF_SOURCE_DIR "${PROJECT_SOURCE_DIR}/extern/maths_hdf" CACHE PATH "The path to sebsjames/maths_hdf")
+set(MPLOT_READCURVES_SOURCE_DIR "${PROJECT_SOURCE_DIR}/extern/mathplot_readcurves" CACHE PATH "The path to sebsjames/mathplot_readcurves")
+#
+# Set compiler flags
+#
 
-if(OpenMP_FOUND)
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${OpenMP_CXX_FLAGS}")
-endif()
+# Assume a gcc compiler (or a gcc mimic like Clang).
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -g -O3 -Wno-unused-result -Wno-unknown-pragmas -Wfatal-errors")
+
+# Tell the program where the mathplot fonts are, to compile them into the binary
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DMPLOT_FONTS_DIR=\"\\\"${MPLOT_SOURCE_DIR}/fonts\\\"\"")
 
 # Additional GL compiler flags.
-#
-# Following `cmake --help-policy CMP0072`
-set(OpenGL_GL_PREFERENCE "GLVND")
-# maybe -DGL_GLEXT_PROTOTYPES
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DGL3_PROTOTYPES -DGL_GLEXT_PROTOTYPES")
 
-if(APPLE)
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DGL_SILENCE_DEPRECATION")
-endif()
+#
+# Include paths for module compilation
+#
 
-# Lib finding - we have to do this, so that the correct include paths
-# are present for OpenGL, OpenCV, etc; they're all included by
-# morphologica header files.
-find_package(OpenCV REQUIRED)
-find_package(OpenGL REQUIRED)
+# mathplot needs these includes
+include_directories(${OPENGL_INCLUDE_DIR} ${FREETYPE_INCLUDE_DIRS} ${MPLOT_SOURCE_DIR})
+
+# This is required for compilation of the nlohmann/json module
+include_directories ("${JSON_SOURCE_DIR}/include")
+
+#
+# Define lists of module files to build. We pull in some definitions
+# of variables that list the modules in maths and mathplot
+#
+
+# Include maths module defs by running the sebsjames/maths macro 'setup_module_variables_for_maths'
+include(${MATHS_SOURCE_DIR}/cmake/module_definitions.cmake)
+setup_module_variables_for_maths (${MATHS_SOURCE_DIR})
+# Include mathplot module defs by running two macros from sebsjames/mathplot
+include(${MPLOT_SOURCE_DIR}/cmake/module_definitions.cmake)
+setup_module_variables_for_mathplot (${MPLOT_SOURCE_DIR} ${MATHS_SOURCE_DIR} ${JSON_SOURCE_DIR})
+# maths_config (for sm::config)
+include(${MATHS_CONFIG_SOURCE_DIR}/cmake/module_definitions.cmake)
+setup_module_variables_for_maths_config (${MATHS_CONFIG_SOURCE_DIR} ${JSON_SOURCE_DIR} ${MATHS_SOURCE_DIR})
+# maths_hdf
+include(${MATHS_HDF_SOURCE_DIR}/cmake/module_definitions.cmake)
+setup_module_variables_for_maths_hdf (${MATHS_HDF_SOURCE_DIR} ${MATHS_SOURCE_DIR})
+# mathplot_readcurves
+include(${MPLOT_READCURVES_SOURCE_DIR}/cmake/module_definitions.cmake)
+setup_module_variables_for_mathplot_readcurves (${MPLOT_READCURVES_SOURCE_DIR} ${MATHS_SOURCE_DIR})
+
+#
+# This program uses sm::hdfdata from maths_hdf
+#
 find_package(HDF5 REQUIRED)
-find_package(glfw3 REQUIRED)
-find_package(Armadillo REQUIRED)
-find_package(Freetype REQUIRED)
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${HDF5_DEFINITIONS}")
+include_directories(${HDF5_INCLUDE_DIR})
 
-if(OpenMP_FOUND)
-  link_libraries(OpenMP::OpenMP_CXX)
-endif()
+#
+# Compile two 'boilerplate' libraries - glad and the mathplot fontdata
+#
 
-# Define collections of includes for the dependencies
-set(MORPH_INC_CORE ${ARMADILLO_INCLUDE_DIR} ${ARMADILLO_INCLUDE_DIRS} ${HDF5_INCLUDE_DIR})
-set(MORPH_INC_GL ${OpenCV_INCLUDE_DIRS} ${OPENGL_INCLUDE_DIR} ${GLFW3_INCLUDE_DIR} ${FREETYPE_INCLUDE_DIRS})
-include_directories(${MORPH_INC_CORE} ${MORPH_INC_GL})
+# For mathplot, we must build the glad library here
+add_library(glad STATIC ${MPLOT_SOURCE_DIR}/mplot/glad/gl.c)
 
-# The include path for morphologica defaults to in-tree, but user can change it if necessary
-set(MORPH_INCLUDE_PATH "${PROJECT_SOURCE_DIR}/morphologica" CACHE PATH "The path to the morphologica headers (e.g. /usr/local/include or \$HOME/usr/include)")
+# We have to build the mathplot fonts data library - this packs up
+# some TTF fonts into an object file; they're unpacked at runtime.
+add_library(mplot_fontdata STATIC ${MPLOT_SOURCE_DIR}/mplot/VisualFaceAsm.cpp)
 
-# Show message saying where morphologica is
-message(STATUS "morphologica path: ${MORPH_INCLUDE_PATH}")
-message(STATUS "  (This can be changed with, e.g.: `cmake -DMORPH_INCLUDE_PATH=/usr/local/include`")
+#
+# Compile a library with the mathplot and locally defined features we want
+#
 
-# Use our include path for the morph directories
-include_directories(BEFORE ${MORPH_INCLUDE_PATH})
-include_directories(BEFORE ${MORPH_INCLUDE_PATH}/include)
-# Tell BarrelEmerge where the morph fonts are, to compile them into the binary
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DMORPH_FONTS_DIR=\"\\\"${PROJECT_SOURCE_DIR}/morphologica/fonts\\\"\"")
+set(MY_RD_MODULES
+  ${SM_CONFIG_MODULES}
+  ${SM_HDFDATA_MODULES}
+  ${SM_HEXGRID_HDF_MODULES}
+  ${MPLOT_CORE_MODULES}
+  ${MPLOT_MATHS_READCURVES_MODULES}
+  ${MPLOT_READCURVES_MODULES}
+  ${MPLOT_SOURCE_DIR}/mplot/HexGridVisual.cppm
+  ${PROJECT_SOURCE_DIR}/sim/rd_base.cppm
 
-# Make a check that the morph directory exists and fail out if it can't be found
-if(NOT EXISTS "${MORPH_INCLUDE_PATH}/morph")
-  message(FATAL_ERROR "Make sure you have installed morphologica at the location: ${MORPH_INCLUDE_PATH}. The suggested way to do this is to git clone morphologica inside the ${PROJECT_NAME} base directory")
-endif()
+  ${MPLOT_READCURVES_MODULES}
+  ${PROJECT_SOURCE_DIR}/dirichlet/DirichVtx.cppm
+  ${PROJECT_SOURCE_DIR}/dirichlet/DirichDom.cppm
+  ${PROJECT_SOURCE_DIR}/dirichlet/ShapeAnalysis.cppm
+
+  ${PROJECT_SOURCE_DIR}/sim/rd_james.cppm
+  ${PROJECT_SOURCE_DIR}/sim/rd_james_comp2.cppm
+  ${PROJECT_SOURCE_DIR}/sim/rd_james_divnorm.cppm
+  ${PROJECT_SOURCE_DIR}/sim/rd_james_dncomp.cppm
+  ${PROJECT_SOURCE_DIR}/sim/rd_james_dncomp_pergroup.cppm  
+)
+list(REMOVE_DUPLICATES MY_RD_MODULES)
+add_library(rd_modules SHARED)
+target_sources(rd_modules
+  PUBLIC FILE_SET CXX_MODULES BASE_DIRS ${PROJECT_SOURCE_DIR}
+  FILES ${MY_RD_MODULES}
+)
+target_link_libraries(rd_modules OpenGL::GL OpenMP::OpenMP_CXX Freetype::Freetype glfw glad mplot_fontdata ${HDF5_LIBRARIES})
 
 add_subdirectory(sim)
 
 # For debugging of variables:
-option(DEBUG_VARIABLES "Set to 1 or ON to see all of cmake's internal variables. Useful for debugging the cmake build." OFF)
+option(DEBUG_VARIABLES OFF)
 if(DEBUG_VARIABLES)
   get_cmake_property(_variableNames VARIABLES)
-  foreach (_variableName ${_variableNames})
+  foreach(_variableName ${_variableNames})
     message(STATUS "${_variableName}=${${_variableName}}")
   endforeach()
 endif(DEBUG_VARIABLES)

@@ -17,9 +17,10 @@
  */
 #endif
 
-#include <morph/Random.h>
 #include <iostream>
 #include <sstream>
+
+import sm.random;
 
 int main (int argc, char** argv)
 {
@@ -33,7 +34,7 @@ int main (int argc, char** argv)
     ss << argv[1];
     ss >> rmax;
 
-    morph::RandUniform<float> rng(0.0f, rmax);
+    sm::rand_uniform<float> rng(0.0f, rmax);
 
     for (unsigned int i = 0; i < 82; ++i) {
         std::cout << rng.get() << " ";
