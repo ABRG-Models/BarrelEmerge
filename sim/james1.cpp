@@ -66,18 +66,20 @@ namespace sighandling
 #include <chrono>
 #include <iomanip>
 
-//! Include the relevant reaction diffusion class
+// Always use this module to get access to be::GaussParams.
+// be.rdjames provides 2D Karbowski model with no additional
+// competition/features
+import be.rd_james;
+
+//! Include any other relevant reaction diffusion class
 #if defined DIVNORM
 import be.rd_james_divnorm;
 #elif defined DNCOMP_PERGROUP
-//#include "rd_james_dncomp_pergroup.h"
+import be.rd_james_dncomp_pergroup;
 #elif defined DNCOMP
-import be.rd_james; // for GaussParams
 import be.rd_james_dncomp;
 #elif defined COMP2
 import be.rd_james_comp2;
-#else
-import be.rd_james; // 2D Karbowski, no additional competition/features
 #endif
 
 import dirichlet.shapeanalysis;

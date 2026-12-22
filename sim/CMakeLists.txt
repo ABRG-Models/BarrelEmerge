@@ -36,7 +36,6 @@ add_executable(james_dncompc james1.cpp)
 target_compile_definitions(james_dncompc PUBLIC FLT=float DNCOMP)
 target_link_libraries(james_dncompc rd_modules)
 
-if(0)
 # Divisive normalization of a_i along with competition of a *logistic* nature
 add_executable(james_dncomp_lg james1.cpp)
 target_compile_definitions(james_dncomp_lg PUBLIC FLT=float COMPILE_PLOTTING DNCOMP BRANCHCOMP_LOGISTIC_FN)
@@ -59,21 +58,14 @@ target_link_libraries(james_dncomp_pergroupc rd_modules)
 add_executable(honda honda.cpp)
 target_compile_definitions(honda PUBLIC FLT=float)
 target_link_libraries(honda rd_modules)
-endif()
 
-# 3 old programs that all linked in old style morph::Gdisplay code
+# old programs that all linked in old style morph::Gdisplay code
 if(0)
   # Deprecated, uses old display code
   add_executable(dvanalyse dvanalyse.cpp)
   target_include_directories(dvanalyse PUBLIC ${X11_INCLUDE_DIR})
   target_compile_definitions(dvanalyse PUBLIC FLT=float COMPILE_PLOTTING)
   target_link_libraries(dvanalyse ${MORPH_LIBS} morphdisplay0)
-
-  # Deprecated, james_comp2 etc all show the guidance fields, so no need for separate prog
-  add_executable(viewguidance viewguidance.cpp)
-  target_include_directories(viewguidance PUBLIC ${X11_INCLUDE_DIR})
-  target_compile_definitions(viewguidance PUBLIC FLT=float)
-  target_link_libraries(viewguidance ${MORPH_LIBS} morphdisplay0)
 
   # Deprecated, not part of eLife paper results
   # Dual barrel fields with shared branching normalization
@@ -82,13 +74,3 @@ if(0)
   target_compile_definitions(jamesdual PUBLIC FLT=float COMPILE_PLOTTING)
   target_link_libraries(jamesdual ${MORPH_LIBS} morphdisplay0)
 endif(0)
-
-if(0)
-# View convolution kernel
-add_executable(convKernel convKernel.cpp)
-target_link_libraries(convKernel ${MORPH_LIBS})
-
-# Small random number generator, used by scripts/gamma_noise.sh
-add_executable(randomgammas randomgammas.cpp)
-target_link_libraries(randomgammas ${MORPH_LIBS})
-endif()
