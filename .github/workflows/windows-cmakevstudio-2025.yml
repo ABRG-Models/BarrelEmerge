@@ -1,14 +1,14 @@
 name: Windows 2025/latest
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "master" ]
     paths-ignore:
       - 'docs/**'
       - 'README**'
       - 'examples/screenshots/**'
       - 'examples/docs/**'
   pull_request:
-    branches: [ "main" ]
+    branches: [ "master" ]
 
 jobs:
   call-workflow-passing-data:

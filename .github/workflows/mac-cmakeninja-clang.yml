@@ -1,14 +1,14 @@
 name: MacOS/clang (homebrew)
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "master" ]
     paths-ignore:
       - 'docs/**'
       - 'README**'
       - 'examples/screenshots/**'
       - 'examples/docs/**'
   pull_request:
-    branches: [ "main" ]
+    branches: [ "master" ]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
