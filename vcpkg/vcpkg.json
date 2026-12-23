@@ -1,5 +1,5 @@
 {
-    "name": "BarrelEmerge",
+    "name": "barrel-emerge",
     "dependencies": [
         {
           "name": "freeglut",
