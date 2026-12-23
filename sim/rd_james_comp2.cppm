@@ -1,3 +1,5 @@
+module;
+
 #ifdef COPYLEFT
 /*
  *  This file is part of BarrelEmerge.
@@ -29,7 +31,6 @@
  * Author: Seb James
  * Date: June 2019 - July 2020
  */
-module;
 
 #include <vector>
 #include <array>

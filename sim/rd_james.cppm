@@ -1,3 +1,5 @@
+module;
+
 #ifdef COPYLEFT
 /*
  *  This file is part of BarrelEmerge.
@@ -27,7 +29,6 @@
  * Date: June 2019 - July 2020
  * Conversion to mathplot with modules, Dec. 2026
  */
-module;
 
 #include <vector>
 #include <array>

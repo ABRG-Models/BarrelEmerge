@@ -1,3 +1,5 @@
+module;
+
 #ifdef COPYLEFT
 /*
  *  This file is part of BarrelEmerge.
@@ -25,7 +27,6 @@
  * barrels", but was not included in the paper "Modelling the emergence of whisker
  * barrels".
  */
-module;
 
 #include <vector>
 #include <cmath>
