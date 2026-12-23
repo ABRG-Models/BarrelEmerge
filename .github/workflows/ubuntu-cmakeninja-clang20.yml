@@ -1,0 +1,22 @@
+name: Ubuntu/clang20
+on:
+  push:
+    branches: [ "main" ]
+    paths-ignore:
+      - 'README**'
+  pull_request:
+    branches: [ "main" ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  call-workflow-passing-data:
+    uses: $/.github/workflows/ubuntu-cmakeninja-template.yml
+    with:
+      RUNNER_IMAGE: ubuntu-24.04
+      BUILD_TYPE: Release
+      COMPILER_PACKAGES: clang-20 clang-tools-20
+      CC: clang-20
+      CXX: clang++-20
