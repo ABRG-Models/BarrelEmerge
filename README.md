@@ -1,5 +1,12 @@
 # BarrelEmerge
 
+![Windows 25 build test](https://github.com/ABRG-Models/BarrelEmerge/actions/workflows/windows-cmakevstudio-2025.yml/badge.svg)
+![Mac OS homebrew clang build test](https://github.com/ABRG-Models/BarrelEmerge/actions/workflows/mac-cmakeninja-clang.yml/badge.svg)
+![Ubuntu clang 20 build test](https://github.com/ABRG-Models/BarrelEmerge/actions/workflows/ubuntu-cmakeninja-clang20.yml/badge.svg)
+![Ubuntu clang 22 build test](https://github.com/ABRG-Models/BarrelEmerge/actions/workflows/ubuntu-cmakeninja-clang22.yml/badge.svg)
+![Ubuntu gcc 15 build test](https://github.com/ABRG-Models/BarrelEmerge/actions/workflows/ubuntu-cmakeninja-gcc15.yml/badge.svg)
+![Ubuntu gcc 16 build test](https://github.com/ABRG-Models/BarrelEmerge/actions/workflows/ubuntu-cmakeninja-gcc16.yml/badge.svg)
+
 This is a simulation of the growth of axons which demonstrates how the
 whisker barrel field pattern can self-organize in the presence of only
 two orthogonal molecular guidance cues. It is the code behind the
