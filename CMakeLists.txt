@@ -128,7 +128,7 @@ set(MY_RD_MODULES
   ${PROJECT_SOURCE_DIR}/sim/rd_james_dncomp_pergroup.cppm  
 )
 list(REMOVE_DUPLICATES MY_RD_MODULES)
-add_library(rd_modules SHARED)
+add_library(rd_modules STATIC)
 target_sources(rd_modules
   PUBLIC FILE_SET CXX_MODULES BASE_DIRS ${PROJECT_SOURCE_DIR}
   FILES ${MY_RD_MODULES}
