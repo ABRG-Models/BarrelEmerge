@@ -133,7 +133,10 @@ target_sources(rd_modules
   PUBLIC FILE_SET CXX_MODULES BASE_DIRS ${PROJECT_SOURCE_DIR}
   FILES ${MY_RD_MODULES}
 )
-target_link_libraries(rd_modules OpenGL::GL OpenMP::OpenMP_CXX Freetype::Freetype glfw glad mplot_fontdata ${HDF5_LIBRARIES})
+target_link_libraries(rd_modules OpenGL::GL Freetype::Freetype glfw glad mplot_fontdata ${HDF5_LIBRARIES})
+if(OpenMP_FOUND)
+  target_link_libraries(rd_modules OpenMP::OpenMP_CXX)
+endif()
 
 add_subdirectory(sim)
 
