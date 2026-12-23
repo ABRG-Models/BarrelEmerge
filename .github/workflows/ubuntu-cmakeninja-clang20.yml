@@ -17,6 +17,6 @@ jobs:
     with:
       RUNNER_IMAGE: ubuntu-24.04
       BUILD_TYPE: Release
-      COMPILER_PACKAGES: clang-20 clang-tools-20
+      COMPILER_PACKAGES: clang-20 clang-tools-20 libomp-20-dev
       CC: clang-20
       CXX: clang++-20

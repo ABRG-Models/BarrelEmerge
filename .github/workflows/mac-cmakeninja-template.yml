@@ -40,7 +40,7 @@ jobs:
     - name: Install dependencies
       # Add hdf5 if your program needs it (does it use sm::hdfdata from sebsjames/maths_hdf?)
       run: |
-        brew install libomp glfw llvm
+        brew install libomp glfw llvm hdf5
 
     - name: Configure CMake
       # Configure CMake in a 'build' subdirectory. `CMAKE_BUILD_TYPE` is only required if you are using a single-configuration generator such as make.

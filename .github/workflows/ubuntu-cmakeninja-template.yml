@@ -41,7 +41,7 @@ jobs:
         ${{ inputs.COMPILER_INSTALL }}
         sudo apt-get update -y
         # Install deps. Add libhdf5-dev if your program needs it (does it use sm::hdfdata from sebsjames/maths_hdf?)
-        sudo apt-get install freeglut3-dev libglu1-mesa-dev libxmu-dev libxi-dev libglfw3-dev libfreetype-dev
+        sudo apt-get install freeglut3-dev libglu1-mesa-dev libxmu-dev libxi-dev libglfw3-dev libfreetype-dev libhdf5-dev
         # Install compiler
         sudo apt-get install ${{ inputs.COMPILER_PACKAGES }}
 
