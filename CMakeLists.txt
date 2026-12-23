@@ -39,8 +39,13 @@ set(MPLOT_READCURVES_SOURCE_DIR "${PROJECT_SOURCE_DIR}/extern/mathplot_readcurve
 # Set compiler flags
 #
 
-# Assume a gcc compiler (or a gcc mimic like Clang).
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -g -O3 -Wno-unused-result -Wno-unknown-pragmas -Wfatal-errors")
+if(CMAKE_CXX_COMPILER_ID MATCHES MSVC OR CMAKE_CXX_COMPILER_FRONTEND_VARIANT MATCHES MSVC)
+  # Visual Studio compilers
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DNOMINMAX /EHsc /Zc:__cplusplus")
+else()
+  # Otherwise assume a GCC compiler (or a GCC mimic like Clang).
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -g -O3 -Wno-unused-result -Wno-unknown-pragmas -Wfatal-errors")
+endif()
 
 # Tell the program where the mathplot fonts are, to compile them into the binary
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DMPLOT_FONTS_DIR=\"\\\"${MPLOT_SOURCE_DIR}/fonts\\\"\"")
