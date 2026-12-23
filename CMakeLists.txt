@@ -23,7 +23,7 @@ set(OpenGL_GL_PREFERENCE "GLVND") # Following `cmake --help-policy CMP0072`
 find_package(OpenGL REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
 find_package(Freetype REQUIRED)
-find_package(OpenMP)
+find_package(OpenMP 3)
 
 #
 # Define locations of our three submodules, located in extern/
